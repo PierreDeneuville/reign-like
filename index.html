@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>REIGNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ── CSS VARIABLES ─────────────────────────────────────────── */
+:root {
+  --parchment:   #F2E0B6;
+  --parchment-d: #D9C49A;
+  --parchment-dd:#C4A87A;
+  --ink:         #1A1008;
+  --ink-soft:    #3D2B1A;
+  --blood:       #6B1111;
+  --blood-light: #9B1B1B;
+  --gold:        #B8860B;
+  --gold-light:  #D4A017;
+  --shadow:      rgba(26,16,8,0.6);
+  --church-col:  #8B5CF6;
+  --people-col:  #059669;
+  --army-col:    #DC2626;
+  --treasury-col:#D97706;
+}
+
+/* ── RESET & BASE ──────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #0D0905;
+  font-family: 'Crimson Text', Georgia, serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── BACKGROUND TEXTURE ────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(90,40,10,0.3) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(60,20,5,0.4) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+/* ── SCREENS ───────────────────────────────────────────────── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 10;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+
+/* ── TITLE SCREEN ──────────────────────────────────────────── */
+#screen-title {
+  background: radial-gradient(ellipse at center, #1A0A02 0%, #0D0501 100%);
+}
+.title-ornament {
+  font-size: 2rem; color: var(--gold); letter-spacing: 0.5em;
+  margin-bottom: 0.5rem; opacity: 0.6;
+  animation: flicker 4s ease-in-out infinite;
+}
+.title-main {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(4rem, 18vw, 8rem);
+  font-weight: 900;
+  color: var(--parchment);
+  letter-spacing: 0.15em;
+  text-shadow:
+    0 0 80px rgba(184,134,11,0.4),
+    0 4px 0 rgba(0,0,0,0.8),
+    0 8px 20px rgba(0,0,0,0.9);
+  animation: titleReveal 1.2s cubic-bezier(0.16,1,0.3,1) both;
+}
+.title-sub {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.7rem, 2.5vw, 1rem);
+  color: var(--gold);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  margin-top: 0.5rem;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.8s ease both;
+}
+.title-divider {
+  width: 200px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 2rem auto;
+  opacity: 0; animation: fadeUp 0.8s 1s ease both;
+}
+.title-prompt {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  color: var(--parchment-d);
+  font-style: italic;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  opacity: 0; animation: fadeUp 0.8s 1.2s ease both;
+  transition: color 0.3s;
+}
+.title-prompt:hover { color: var(--gold-light); }
+.title-prompt::after {
+  content: '';
+  display: block; width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  margin: 1rem auto 0;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* ── GAME SCREEN ───────────────────────────────────────────── */
+#screen-game {
+  background: linear-gradient(180deg, #110804 0%, #1A0D06 40%, #110804 100%);
+  justify-content: space-between;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+
+/* ── RESOURCES BAR ─────────────────────────────────────────── */
+#resources {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 12px 8px 8px;
+  background: linear-gradient(180deg, rgba(10,5,2,0.95) 0%, transparent 100%);
+  flex-shrink: 0;
+  position: relative; z-index: 20;
+}
+.resource {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 4px;
+  flex: 1;
+}
+.resource-icon {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  position: relative;
+  transition: transform 0.2s;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+}
+.resource-icon.warning { animation: resourceWarning 0.5s ease infinite; }
+.resource-icon .arrow {
+  position: absolute; bottom: -4px; right: -4px;
+  font-size: 0.65rem; font-weight: bold;
+  opacity: 0; transition: opacity 0.2s;
+  text-shadow: 0 1px 2px #000;
+}
+.resource-icon .arrow.show { opacity: 1; }
+.resource-bar-wrap {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.resource-bar {
+  height: 100%; border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.resource-bar::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 50%, rgba(255,255,255,0.2) 100%);
+}
+.res-church  .resource-bar { background: var(--church-col); }
+.res-people  .resource-bar { background: var(--people-col); }
+.res-army    .resource-bar { background: var(--army-col); }
+.res-treasury .resource-bar { background: var(--treasury-col); }
+
+/* ── YEAR DISPLAY ──────────────────────────────────────────── */
+#year-display {
+  font-family: 'Cinzel', serif;
+  font-size: 0.65rem;
+  color: var(--gold);
+  letter-spacing: 0.2em;
+  opacity: 0.7;
+  text-align: center;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+/* ── CARD AREA ─────────────────────────────────────────────── */
+#card-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Swipe labels */
+.swipe-label {
+  position: absolute;
+  top: 50%; transform: translateY(-50%);
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.9rem, 3vw, 1.1rem);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  opacity: 0;
+  transition: opacity 0.1s;
+  pointer-events: none;
+  z-index: 5;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+}
+.swipe-label-left {
+  left: 8px; color: #ff6b6b;
+  border: 1px solid rgba(255,107,107,0.4);
+  background: rgba(107,17,17,0.5);
+  padding: 6px 12px; border-radius: 4px;
+  transform: translateY(-50%) rotate(-5deg);
+}
+.swipe-label-right {
+  right: 8px; color: #6bffb0;
+  border: 1px solid rgba(107,255,176,0.4);
+  background: rgba(5,100,60,0.5);
+  padding: 6px 12px; border-radius: 4px;
+  transform: translateY(-50%) rotate(5deg);
+}
+
+/* ── THE CARD ──────────────────────────────────────────────── */
+#card {
+  width: min(320px, 88vw);
+  background: var(--parchment);
+  border-radius: 8px;
+  box-shadow:
+    0 2px 0 var(--parchment-dd),
+    0 4px 0 var(--parchment-d),
+    0 8px 40px rgba(0,0,0,0.8),
+    0 0 0 1px rgba(0,0,0,0.3),
+    inset 0 0 60px rgba(180,140,80,0.2);
+  cursor: grab;
+  position: relative;
+  transform-origin: bottom center;
+  will-change: transform;
+  z-index: 10;
+}
+#card:active { cursor: grabbing; }
+#card::before {
+  content: '';
+  position: absolute; inset: 6px;
+  border: 1px solid rgba(180,134,11,0.25);
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 1;
+}
+#card::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 2;
+}
+.card-portrait {
+  width: 100%; height: min(200px, 52vw);
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, var(--parchment-d) 0%, var(--parchment) 100%);
+  border-radius: 8px 8px 0 0;
+  position: relative;
+  overflow: hidden;
+}
+.card-portrait::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 40px;
+  background: linear-gradient(0deg, var(--parchment) 0%, transparent 100%);
+}
+.card-portrait svg {
+  width: 100%; height: 100%;
+  display: block;
+}
+.card-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--parchment-dd), transparent);
+  margin: 0 16px;
+}
+.card-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.85rem, 2.5vw, 1rem);
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  padding: 10px 16px 2px;
+  letter-spacing: 0.05em;
+}
+.card-role {
+  font-family: 'Crimson Text', serif;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 0 16px 8px;
+  font-style: italic;
+  letter-spacing: 0.05em;
+}
+.card-text {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.95rem, 2.8vw, 1.1rem);
+  color: var(--ink);
+  line-height: 1.55;
+  padding: 8px 20px 20px;
+  text-align: center;
+  min-height: 80px;
+  position: relative; z-index: 3;
+}
+
+/* ── FEEDBACK TEXT ─────────────────────────────────────────── */
+#feedback {
+  height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  font-style: italic;
+  color: var(--parchment-d);
+  opacity: 0;
+  transition: opacity 0.4s;
+  flex-shrink: 0;
+  text-align: center;
+  padding: 0 16px;
+}
+#feedback.show { opacity: 0.75; }
+
+/* ── MONARCH INFO ──────────────────────────────────────────── */
+#monarch-info {
+  font-family: 'Cinzel', serif;
+  font-size: 0.6rem;
+  color: rgba(242,224,182,0.35);
+  letter-spacing: 0.15em;
+  text-align: center;
+  padding: 4px 0 12px;
+  flex-shrink: 0;
+}
+
+/* ── DEATH SCREEN ──────────────────────────────────────────── */
+#screen-death {
+  background: radial-gradient(ellipse at center, #200000 0%, #0D0000 100%);
+  gap: 0;
+}
+#screen-death.active {
+  animation: deathPulse 2s ease-in-out 3;
+}
+.death-skull {
+  font-size: 4rem;
+  animation: deathEntrance 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  filter: drop-shadow(0 0 20px rgba(107,17,17,0.8));
+}
+.death-epitaph {
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  color: var(--blood-light);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin: 1rem 0 0.3rem;
+  opacity: 0; animation: fadeUp 0.5s 0.3s ease both;
+}
+.death-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.8rem, 7vw, 2.8rem);
+  font-weight: 900;
+  color: var(--parchment);
+  text-align: center;
+  padding: 0 20px;
+  text-shadow: 0 0 30px rgba(107,17,17,0.6);
+  opacity: 0; animation: fadeUp 0.5s 0.5s ease both;
+}
+.death-years {
+  font-family: 'Crimson Text', serif;
+  font-size: 1rem;
+  color: var(--parchment-d);
+  font-style: italic;
+  margin: 0.5rem 0;
+  opacity: 0; animation: fadeUp 0.5s 0.7s ease both;
+}
+.death-cause-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.6rem;
+  color: var(--blood-light);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin-top: 1.5rem;
+  opacity: 0; animation: fadeUp 0.5s 0.9s ease both;
+}
+.death-cause {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(1rem, 3vw, 1.2rem);
+  color: var(--parchment);
+  text-align: center;
+  padding: 0.5rem 30px;
+  font-style: italic;
+  opacity: 0; animation: fadeUp 0.5s 1.1s ease both;
+  line-height: 1.5;
+}
+.death-line {
+  width: 120px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blood-light), transparent);
+  margin: 1.5rem auto;
+  opacity: 0; animation: fadeUp 0.5s 1.3s ease both;
+}
+.death-continue {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0; animation: fadeUp 0.5s 1.5s ease both;
+  transition: color 0.3s;
+  padding: 12px 24px;
+}
+.death-continue:hover { color: var(--gold-light); }
+
+/* ── CHALLENGE BANNER ──────────────────────────────────────── */
+#challenge-banner {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(0deg, rgba(10,5,2,0.98) 0%, transparent 100%);
+  padding: 12px 20px 20px;
+  z-index: 30;
+  transform: translateY(100%);
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  text-align: center;
+}
+#challenge-banner.show { transform: translateY(0); }
+.challenge-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.6rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.challenge-text {
+  font-family: 'Crimson Text', serif;
+  font-size: 1rem;
+  color: var(--parchment);
+  font-style: italic;
+}
+
+/* ── VICTORY SCREEN ────────────────────────────────────────── */
+#screen-victory {
+  background: radial-gradient(ellipse at center, #0A0800 0%, #050400 100%);
+  gap: 1rem;
+}
+.victory-crown { font-size: 4rem; animation: victoryFloat 3s ease-in-out infinite; }
+.victory-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.5rem, 6vw, 2.5rem);
+  font-weight: 900;
+  color: var(--gold-light);
+  text-shadow: 0 0 40px rgba(212,160,23,0.5);
+  text-align: center;
+  padding: 0 20px;
+}
+.victory-text {
+  font-family: 'Crimson Text', serif;
+  font-size: 1.1rem;
+  color: var(--parchment-d);
+  text-align: center;
+  padding: 0 30px;
+  font-style: italic;
+  line-height: 1.6;
+}
+.victory-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 12px 24px;
+  border: 1px solid rgba(184,134,11,0.4);
+  border-radius: 4px;
+  transition: all 0.3s;
+  margin-top: 1rem;
+}
+.victory-btn:hover { background: rgba(184,134,11,0.1); color: var(--gold-light); }
+
+/* ── ANIMATIONS ────────────────────────────────────────────── */
+@keyframes titleReveal {
+  from { transform: translateY(30px) scale(0.9); opacity: 0; filter: blur(10px); }
+  to   { transform: none; opacity: 1; filter: none; }
+}
+@keyframes fadeUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.3); }
+}
+@keyframes flicker {
+  0%, 95%, 100% { opacity: 0.6; }
+  96% { opacity: 0.2; }
+  97% { opacity: 0.8; }
+  98% { opacity: 0.3; }
+}
+@keyframes deathPulse {
+  0%, 100% { background: radial-gradient(ellipse at center, #200000 0%, #0D0000 100%); }
+  50%       { background: radial-gradient(ellipse at center, #3A0000 0%, #150000 100%); }
+}
+@keyframes deathEntrance {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes resourceWarning {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.4); filter: brightness(1.8) drop-shadow(0 0 8px currentColor); }
+}
+@keyframes cardIn {
+  from { transform: translateY(-120vh) rotate(-8deg); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes victoryFloat {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50%       { transform: translateY(-12px) rotate(5deg); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Card entrance */
+.card-entering {
+  animation: cardIn 0.55s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+}
+
+/* ── CHALLENGE RING ────────────────────────────────────────── */
+.challenge-tick {
+  font-size: 0.8rem;
+  color: var(--gold);
+  margin-right: 6px;
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  TITLE SCREEN                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="screen-title" class="screen active">
+  <div class="title-ornament">✦ · · · ✦</div>
+  <h1 class="title-main">REIGNS</h1>
+  <p class="title-sub">Régnez · Mourez · Recommencez</p>
+  <div class="title-divider"></div>
+  <p class="title-prompt" id="btn-start">Touchez pour commencer</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  GAME SCREEN                                             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <!-- Resources -->
+  <div id="resources">
+    <div class="resource res-church" id="res-church">
+      <div class="resource-icon" id="icon-church">
+        ✝<span class="arrow" id="arrow-church"></span>
+      </div>
+      <div class="resource-bar-wrap">
+        <div class="resource-bar" id="bar-church" style="width:50%"></div>
+      </div>
+    </div>
+    <div class="resource res-people" id="res-people">
+      <div class="resource-icon" id="icon-people">
+        👑<span class="arrow" id="arrow-people"></span>
+      </div>
+      <div class="resource-bar-wrap">
+        <div class="resource-bar" id="bar-people" style="width:50%"></div>
+      </div>
+    </div>
+    <div class="resource res-army" id="res-army">
+      <div class="resource-icon" id="icon-army">
+        ⚔<span class="arrow" id="arrow-army"></span>
+      </div>
+      <div class="resource-bar-wrap">
+        <div class="resource-bar" id="bar-army" style="width:50%"></div>
+      </div>
+    </div>
+    <div class="resource res-treasury" id="res-treasury">
+      <div class="resource-icon" id="icon-treasury">
+        ◈<span class="arrow" id="arrow-treasury"></span>
+      </div>
+      <div class="resource-bar-wrap">
+        <div class="resource-bar" id="bar-treasury" style="width:50%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="year-display">AN DE GRÂCE <span id="year-num">1</span></div>
+
+  <!-- Card Area -->
+  <div id="card-area">
+    <span class="swipe-label swipe-label-left" id="label-left">NON</span>
+    <span class="swipe-label swipe-label-right" id="label-right">OUI</span>
+
+    <div id="card">
+      <div class="card-portrait" id="card-portrait"></div>
+      <div class="card-divider"></div>
+      <div class="card-name" id="card-name">—</div>
+      <div class="card-role" id="card-role">—</div>
+      <div class="card-divider"></div>
+      <div class="card-text" id="card-text">…</div>
+    </div>
+  </div>
+
+  <div id="feedback"></div>
+  <div id="monarch-info"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  DEATH SCREEN                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="screen-death" class="screen">
+  <div class="death-skull">💀</div>
+  <div class="death-epitaph">Ici repose</div>
+  <div class="death-name" id="death-name">—</div>
+  <div class="death-years" id="death-years">—</div>
+  <div class="death-cause-label">Périt de :</div>
+  <div class="death-cause" id="death-cause">—</div>
+  <div class="death-line"></div>
+  <div class="death-continue" id="btn-continue">Votre successeur → </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  VICTORY SCREEN                                          -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="screen-victory" class="screen">
+  <div class="victory-crown">♛</div>
+  <div class="victory-title">La Malédiction est brisée</div>
+  <div class="victory-text">
+    Après des générations de règnes et de sang versé,<br>
+    votre lignée a vaincu le Diable lui-même.<br><br>
+    La paix descend sur le royaume.
+  </div>
+  <div class="victory-btn" id="btn-victory-restart">Nouvelle partie</div>
+</div>
+
+<!-- Challenge banner -->
+<div id="challenge-banner">
+  <div class="challenge-label">✦ Défi royal ✦</div>
+  <div class="challenge-text" id="challenge-text">—</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  JAVASCRIPT                                              -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════════════
+   PORTRAITS SVG
+══════════════════════════════════════════════════════════ */
+const PORTRAITS = {
+monk: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#D4B896"/>
+  <ellipse cx="100" cy="85" rx="32" ry="36" fill="#C8A882"/>
+  <rect x="52" y="115" width="96" height="90" rx="8" fill="#5C3D1A"/>
+  <ellipse cx="100" cy="78" rx="24" ry="28" fill="#E8C9A0"/>
+  <path d="M68 95 Q100 135 132 95" fill="#5C3D1A"/>
+  <ellipse cx="91" cy="76" rx="4" ry="5" fill="#3D2B1A"/>
+  <ellipse cx="109" cy="76" rx="4" ry="5" fill="#3D2B1A"/>
+  <path d="M92 88 Q100 93 108 88" stroke="#3D2B1A" stroke-width="1.5" fill="none"/>
+  <path d="M72 115 L100 180 L128 115" fill="#4A3010"/>
+  <circle cx="100" cy="52" r="28" fill="#5C3D1A" opacity="0.9"/>
+  <circle cx="100" cy="48" r="20" fill="#C8A882"/>
+  <path d="M60 120 Q70 160 80 180 M140 120 Q130 160 120 180" stroke="#4A3010" stroke-width="3" fill="none"/>
+  <text x="100" y="195" font-size="18" text-anchor="middle" fill="#B8860B">✝</text>
+</svg>`,
+
+general: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#A8B8C0"/>
+  <rect x="50" y="110" width="100" height="95" rx="4" fill="#4A5560"/>
+  <ellipse cx="100" cy="82" rx="30" ry="34" fill="#D4A882"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#E0B896"/>
+  <rect x="70" y="48" width="60" height="36" rx="4" fill="#6A7580" opacity="0.9"/>
+  <rect x="68" y="46" width="64" height="8" rx="3" fill="#8A9A9A"/>
+  <ellipse cx="91" cy="79" rx="3.5" ry="4" fill="#2A1A0A"/>
+  <ellipse cx="109" cy="79" rx="3.5" ry="4" fill="#2A1A0A"/>
+  <path d="M92 92 Q100 97 108 92" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <rect x="58" y="108" width="84" height="12" rx="2" fill="#5A6570"/>
+  <rect x="62" y="118" width="8" height="60" fill="#B8860B"/>
+  <rect x="130" y="118" width="8" height="60" fill="#B8860B"/>
+  <path d="M55 148 L145 148" stroke="#B8860B" stroke-width="3"/>
+  <path d="M180 40 L185 160 L175 160 Z" fill="#8A9A9A"/>
+  <rect x="170" y="40" width="20" height="6" rx="2" fill="#B8860B"/>
+</svg>`,
+
+peasant: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#C8B888"/>
+  <rect x="55" y="118" width="90" height="85" rx="4" fill="#8B6914"/>
+  <ellipse cx="100" cy="85" rx="30" ry="34" fill="#D4A870"/>
+  <ellipse cx="100" cy="78" rx="22" ry="26" fill="#E8C090"/>
+  <path d="M40 68 Q100 35 160 68 Q150 110 100 105 Q50 110 40 68Z" fill="#A08040"/>
+  <ellipse cx="91" cy="81" rx="3.5" ry="4" fill="#3D2B1A"/>
+  <ellipse cx="109" cy="81" rx="3.5" ry="4" fill="#3D2B1A"/>
+  <path d="M93 93 Q100 98 107 93" stroke="#3D2B1A" stroke-width="1.5" fill="none"/>
+  <path d="M78 108 Q100 128 122 108" fill="#7A5912"/>
+  <path d="M20 130 L60 120 L60 200 L20 200Z M180 130 L140 120 L140 200 L180 200Z" fill="#7A5912"/>
+  <path d="M155 100 L170 80 L175 85 L162 110Z" fill="#8A7050"/>
+</svg>`,
+
+merchant: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#C4A8C8"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#6A3880"/>
+  <ellipse cx="100" cy="82" rx="30" ry="34" fill="#D4A882"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#EAC4A0"/>
+  <path d="M70 48 Q100 30 130 48 L135 90 Q100 100 65 90Z" fill="#8B5CF6" opacity="0.8"/>
+  <ellipse cx="91" cy="78" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <ellipse cx="109" cy="78" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <path d="M92 91 Q100 96 108 91" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <circle cx="91" cy="71" r="2" fill="#D4A017"/>
+  <circle cx="109" cy="71" r="2" fill="#D4A017"/>
+  <path d="M55 112 L70 200 M145 112 L130 200" stroke="#5A2870" stroke-width="8"/>
+  <g transform="translate(140,140)">
+    <line x1="-12" y1="0" x2="12" y2="0" stroke="#B8860B" stroke-width="2"/>
+    <line x1="0" y1="-5" x2="0" y2="5" stroke="#B8860B" stroke-width="2"/>
+    <circle cx="-14" cy="4" r="6" fill="none" stroke="#B8860B" stroke-width="2"/>
+    <circle cx="14" cy="4" r="6" fill="none" stroke="#B8860B" stroke-width="2"/>
+  </g>
+</svg>`,
+
+inquisitor: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#8A0000" opacity="0.3"/>
+  <rect width="200" height="200" fill="#1A0A0A"/>
+  <rect x="55" y="115" width="90" height="90" rx="4" fill="#0D0505"/>
+  <ellipse cx="100" cy="82" rx="30" ry="35" fill="#C09878"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#D4A882"/>
+  <path d="M65 45 L100 25 L135 45 L130 100 L100 108 L70 100Z" fill="#1A0505"/>
+  <path d="M100 35 L100 95 M80 65 L120 65" stroke="#8B0000" stroke-width="3"/>
+  <ellipse cx="91" cy="78" rx="4" ry="5" fill="#1A0A00"/>
+  <ellipse cx="109" cy="78" rx="4" ry="5" fill="#1A0A00"/>
+  <path d="M94 92 Q100 89 106 92" stroke="#8B0000" stroke-width="1.5" fill="none"/>
+  <path d="M58 115 L80 200 M142 115 L120 200" stroke="#0D0505" stroke-width="10"/>
+  <path d="M85 115 L100 145 L115 115" fill="#1A0505"/>
+</svg>`,
+
+physician: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#8AB88A"/>
+  <rect x="52" y="115" width="96" height="90" rx="4" fill="#2A4A2A"/>
+  <ellipse cx="100" cy="82" rx="28" ry="32" fill="#C8A882"/>
+  <ellipse cx="100" cy="75" rx="20" ry="22" fill="#D4B090"/>
+  <path d="M72 60 Q100 50 128 60 L132 100 Q100 115 68 100Z" fill="#1A3A1A"/>
+  <ellipse cx="100" cy="78" rx="18" ry="14" fill="#2A5A2A"/>
+  <circle cx="100" cy="78" r="10" fill="#C8A882"/>
+  <ellipse cx="93" cy="75" rx="3" ry="4" fill="#1A0A00"/>
+  <ellipse cx="107" cy="75" rx="3" ry="4" fill="#1A0A00"/>
+  <ellipse cx="100" cy="81" rx="5" ry="3" fill="#8A3A2A"/>
+  <path d="M55 115 L70 200 M145 115 L130 200" stroke="#2A4A2A" stroke-width="8"/>
+  <path d="M82 115 L100 140 L118 115" fill="#1A3A1A"/>
+  <path d="M150 80 Q155 60 165 55 Q175 50 178 60 Q182 75 170 85 Q160 95 150 100Z" fill="#8A3A2A"/>
+  <circle cx="165" cy="72" r="5" fill="#C84A2A"/>
+</svg>`,
+
+jester: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#F0C830"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#C82020" opacity="0.9"/>
+  <rect x="52" y="112" width="48" height="92" rx="4" fill="#2020C8" opacity="0.9"/>
+  <ellipse cx="100" cy="82" rx="30" ry="35" fill="#D4A882"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#EAC4A0"/>
+  <path d="M70 50 L85 20 L100 45 L115 15 L130 50 Q120 75 100 80 Q80 75 70 50Z" fill="#C82020"/>
+  <path d="M85 20 L88 30 Q86 32 88 34" stroke="#F0C830" stroke-width="2" fill="none"/>
+  <circle cx="85" cy="14" r="5" fill="#F0C830"/>
+  <path d="M115 15 L112 25 Q114 27 112 30" stroke="#F0C830" stroke-width="2" fill="none"/>
+  <circle cx="115" cy="9" r="5" fill="#2020C8"/>
+  <ellipse cx="91" cy="78" rx="4" ry="5" fill="#1A0A00"/>
+  <ellipse cx="109" cy="78" rx="4" ry="5" fill="#1A0A00"/>
+  <path d="M89 92 Q100 102 111 92" stroke="#3D2B1A" stroke-width="2" fill="none"/>
+  <circle cx="89" cy="92" r="2" fill="#3D2B1A"/>
+  <circle cx="111" cy="92" r="2" fill="#3D2B1A"/>
+</svg>`,
+
+spy: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#303040"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#1A1A2A"/>
+  <ellipse cx="100" cy="82" rx="30" ry="35" fill="#A08878"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#B09888"/>
+  <rect x="68" y="62" width="64" height="28" rx="3" fill="#1A1A2A"/>
+  <rect x="68" y="62" width="64" height="14" rx="3" fill="#2A2A3A"/>
+  <rect x="80" y="62" width="40" height="5" rx="2" fill="#4A4A6A"/>
+  <ellipse cx="91" cy="77" rx="4" ry="3" fill="#1A1A2A"/>
+  <ellipse cx="109" cy="77" rx="4" ry="3" fill="#1A1A2A"/>
+  <ellipse cx="91" cy="77" rx="2" ry="1.5" fill="#3A5A8A"/>
+  <ellipse cx="109" cy="77" rx="2" ry="1.5" fill="#3A5A8A"/>
+  <path d="M60 48 Q100 30 140 48 L145 110 L100 118 L55 110Z" fill="#1A1A2A" opacity="0.95"/>
+  <path d="M55 112 L68 200 M145 112 L132 200" stroke="#1A1A2A" stroke-width="10"/>
+  <path d="M165 130 L178 100 L183 105 L172 140Z" fill="#4A4A4A"/>
+</svg>`,
+
+devil: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#200000"/>
+  <rect x="50" y="110" width="100" height="95" rx="4" fill="#3A0A0A"/>
+  <ellipse cx="100" cy="78" rx="34" ry="38" fill="#8B1A1A"/>
+  <ellipse cx="100" cy="72" rx="26" ry="30" fill="#A02020"/>
+  <path d="M66 50 L55 15 L80 38Z" fill="#8B1A1A"/>
+  <path d="M134 50 L145 15 L120 38Z" fill="#8B1A1A"/>
+  <ellipse cx="88" cy="70" rx="5" ry="6" fill="#FF3030"/>
+  <ellipse cx="112" cy="70" rx="5" ry="6" fill="#FF3030"/>
+  <ellipse cx="88" cy="70" rx="2.5" ry="3" fill="#000"/>
+  <ellipse cx="112" cy="70" rx="2.5" ry="3" fill="#000"/>
+  <path d="M86 86 Q100 96 114 86" stroke="#FF3030" stroke-width="2" fill="none"/>
+  <path d="M93 88 L90 95 L96 90 L93 99 L100 92" stroke="#FF6030" stroke-width="1.5" fill="none"/>
+  <path d="M107 88 L110 95 L104 90 L107 99 L100 92" stroke="#FF6030" stroke-width="1.5" fill="none"/>
+  <path d="M52 110 L70 200 M148 110 L130 200" stroke="#2A0505" stroke-width="10"/>
+  <path d="M85 110 L100 138 L115 110" fill="#3A0A0A"/>
+  <path d="M170 120 L185 100 L182 140 Q178 155 172 140Z" fill="#6B1111"/>
+</svg>`,
+
+bishop: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#E8E0C8"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#F0E8D0"/>
+  <ellipse cx="100" cy="80" rx="30" ry="34" fill="#D4A882"/>
+  <ellipse cx="100" cy="73" rx="22" ry="25" fill="#EAC4A0"/>
+  <path d="M75 55 L80 20 Q100 5 120 20 L125 55 L115 80 Q100 92 85 80Z" fill="#F8F0E0"/>
+  <path d="M88 30 L112 30 M97 10 L103 10" stroke="#B8860B" stroke-width="2"/>
+  <path d="M90 20 L110 20" stroke="#B8860B" stroke-width="2"/>
+  <circle cx="100" cy="10" r="6" fill="#B8860B"/>
+  <ellipse cx="91" cy="76" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <ellipse cx="109" cy="76" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <path d="M93 89 Q100 94 107 89" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <path d="M55 112 L72 200 M145 112 L128 200" stroke="#E0D8C0" stroke-width="10"/>
+  <path d="M80 112 L100 145 L120 112" fill="#E0D8C0"/>
+  <circle cx="100" cy="100" r="6" fill="#B8860B"/>
+  <path d="M155 120 L162 90 L168 90 L168 200 L160 200 L160 115Z" fill="#B8860B"/>
+</svg>`,
+
+ghost: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#1A1A2A"/>
+  <g opacity="0.65">
+    <path d="M60 200 L60 90 Q60 30 100 30 Q140 30 140 90 L140 200 L125 185 L110 200 L95 185 L80 200 L65 185 Z" fill="#8888AA"/>
+    <ellipse cx="85" cy="95" rx="12" ry="14" fill="#1A1A2A"/>
+    <ellipse cx="115" cy="95" rx="12" ry="14" fill="#1A1A2A"/>
+    <ellipse cx="85" cy="95" rx="7" ry="8" fill="#3A3A6A"/>
+    <ellipse cx="115" cy="95" rx="7" ry="8" fill="#3A3A6A"/>
+    <path d="M88 115 Q100 125 112 115" stroke="#1A1A2A" stroke-width="2" fill="none"/>
+  </g>
+</svg>`,
+
+astrologer: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#0A0A20"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#1A1040"/>
+  <ellipse cx="100" cy="82" rx="30" ry="34" fill="#C8A882"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#DCC098"/>
+  <path d="M60 65 L100 10 L140 65 Q125 95 100 95 Q75 95 60 65Z" fill="#2A1060"/>
+  <text x="90" y="50" font-size="12" fill="#F0C830">★</text>
+  <text x="102" y="38" font-size="8" fill="#A080FF">✦</text>
+  <text x="80" y="38" font-size="8" fill="#A080FF">✦</text>
+  <ellipse cx="91" cy="77" rx="4" ry="5" fill="#1A0A00"/>
+  <ellipse cx="109" cy="77" rx="4" ry="5" fill="#1A0A00"/>
+  <ellipse cx="91" cy="77" rx="2" ry="2.5" fill="#4A30A0"/>
+  <ellipse cx="109" cy="77" rx="2" ry="2.5" fill="#4A30A0"/>
+  <path d="M94 91 Q100 96 106 91" stroke="#3D2B1A" stroke-width="1.5" fill="none"/>
+  <path d="M55 112 L70 200 M145 112 L130 200" stroke="#1A1040" stroke-width="8"/>
+  <path d="M80 112 L100 140 L120 112" fill="#1A1040"/>
+  <path d="M165 60 L168 45 L172 60 L185 60 L174 68 L178 83 L168 74 L158 83 L162 68 L152 60Z" fill="#F0C830"/>
+</svg>`,
+
+noble: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#D4C8A0"/>
+  <rect x="50" y="110" width="100" height="95" rx="4" fill="#2A3A5A"/>
+  <ellipse cx="100" cy="80" rx="30" ry="34" fill="#D4A882"/>
+  <ellipse cx="100" cy="73" rx="22" ry="26" fill="#EAC4A0"/>
+  <path d="M70 50 Q70 10 100 8 Q130 10 130 50 L125 78 Q100 90 75 78Z" fill="#D4B870"/>
+  <path d="M72 38 L128 38 M75 25 L125 25" stroke="#B8860B" stroke-width="1.5"/>
+  <circle cx="100" cy="15" r="7" fill="#B8860B"/>
+  <circle cx="80" cy="20" r="4" fill="#C82020"/>
+  <circle cx="120" cy="20" r="4" fill="#2040C8"/>
+  <ellipse cx="91" cy="76" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <ellipse cx="109" cy="76" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <path d="M93 89 Q100 94 107 89" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <path d="M52 110 L68 200 M148 110 L132 200" stroke="#1A2A4A" stroke-width="10"/>
+  <path d="M78 110 L100 142 L122 110" fill="#2A3A5A"/>
+  <rect x="88" y="98" width="24" height="14" rx="3" fill="#B8860B"/>
+  <circle cx="100" cy="105" r="4" fill="#D4A017"/>
+</svg>`,
+
+peasant_woman: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#B8C8A0"/>
+  <rect x="50" y="112" width="100" height="92" rx="4" fill="#6A4A20"/>
+  <ellipse cx="100" cy="82" rx="30" ry="35" fill="#C8A078"/>
+  <ellipse cx="100" cy="75" rx="22" ry="27" fill="#DDB890"/>
+  <path d="M60 45 Q100 20 140 45 L138 92 Q100 102 62 92Z" fill="#8A6030"/>
+  <path d="M65 48 Q100 38 135 48" stroke="#C8A050" stroke-width="2" fill="none"/>
+  <path d="M60 45 L40 90 Q50 100 65 95 L68 48Z" fill="#7A5020"/>
+  <path d="M140 45 L160 90 Q150 100 135 95 L132 48Z" fill="#7A5020"/>
+  <ellipse cx="91" cy="78" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <ellipse cx="109" cy="78" rx="3.5" ry="4.5" fill="#2A1A0A"/>
+  <path d="M93 91 Q100 97 107 91" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <path d="M52 112 L68 200 M148 112 L132 200" stroke="#5A3A10" stroke-width="10"/>
+  <path d="M78 112 L100 145 L122 112" fill="#5A3A10"/>
+  <circle cx="92" cy="70" r="2" fill="#C87050"/>
+  <circle cx="108" cy="70" r="2" fill="#C87050"/>
+  <path d="M155 70 L165 50 L175 70 L165 65Z" fill="#8A6030"/>
+  <circle cx="165" cy="48" r="5" fill="#C8A050"/>
+</svg>`,
+
+alchemist: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#1A2A1A"/>
+  <rect x="52" y="112" width="96" height="92" rx="4" fill="#1A3A1A"/>
+  <ellipse cx="100" cy="82" rx="30" ry="34" fill="#B8A078"/>
+  <ellipse cx="100" cy="75" rx="22" ry="26" fill="#CCB490"/>
+  <path d="M65 50 Q100 35 135 50 L138 95 Q100 108 62 95Z" fill="#2A4A2A"/>
+  <circle cx="100" cy="35" r="14" fill="#3A5A3A"/>
+  <circle cx="100" cy="35" r="8" fill="#1A2A1A"/>
+  <circle cx="100" cy="35" r="4" fill="#40C040" opacity="0.8"/>
+  <ellipse cx="91" cy="77" rx="3.5" ry="4.5" fill="#1A0A00"/>
+  <ellipse cx="109" cy="77" rx="3.5" ry="4.5" fill="#1A0A00"/>
+  <ellipse cx="91" cy="77" rx="2" ry="2.5" fill="#30A030"/>
+  <ellipse cx="109" cy="77" rx="2" ry="2.5" fill="#30A030"/>
+  <path d="M93 91 Q100 96 107 91" stroke="#2A1A0A" stroke-width="1.5" fill="none"/>
+  <path d="M52 112 L68 200 M148 112 L132 200" stroke="#1A3A1A" stroke-width="8"/>
+  <path d="M78 112 L100 140 L122 112" fill="#1A3A1A"/>
+  <path d="M155 80 L158 55 Q162 40 168 40 Q175 40 175 55 L172 80Z" fill="#3A2A10"/>
+  <ellipse cx="166" cy="80" rx="10" ry="6" fill="#2A5A2A"/>
+  <circle cx="166" cy="75" r="4" fill="#60D060" opacity="0.7"/>
+  <path d="M162 90 Q166 100 170 90" stroke="#40A040" stroke-width="1.5" fill="none"/>
+</svg>`,
+
+crusader: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#A0A8B0"/>
+  <rect x="50" y="108" width="100" height="97" rx="4" fill="#5A6068"/>
+  <ellipse cx="100" cy="78" rx="32" ry="36" fill="#8A9098"/>
+  <ellipse cx="100" cy="72" rx="24" ry="28" fill="#D4A882"/>
+  <rect x="68" y="42" width="64" height="52" rx="4" fill="#7A8088"/>
+  <rect x="68" y="42" width="64" height="20" rx="4" fill="#9AA0A8"/>
+  <rect x="80" y="30" width="40" height="18" rx="3" fill="#8A9098"/>
+  <rect x="72" y="48" width="12" height="40" fill="#C0C8D0"/>
+  <rect x="86" y="48" width="12" height="40" fill="#8A9098"/>
+  <rect x="96" y="60" width="8" height="28" fill="#C82020"/>
+  <rect x="88" y="68" width="24" height="8" fill="#C82020"/>
+  <ellipse cx="91" cy="74" rx="4" ry="4" fill="#1A0A00"/>
+  <ellipse cx="109" cy="74" rx="4" ry="4" fill="#1A0A00"/>
+  <path d="M92 86 L100 82 L108 86" stroke="#C82020" stroke-width="2" fill="none"/>
+  <path d="M52 108 L65 200 M148 108 L135 200" stroke="#4A5058" stroke-width="10"/>
+  <path d="M78 108 L100 140 L122 108" fill="#5A6068"/>
+  <path d="M170 50 L175 180 L165 180 L165 50Z M155 100 L185 100 L185 110 L155 110Z" fill="#8A9098"/>
+  <rect x="157" y="48" width="26" height="8" rx="2" fill="#C82020"/>
+</svg>`
+};
+
+/* ══════════════════════════════════════════════════════════
+   CARD DATA
+══════════════════════════════════════════════════════════ */
+const CARDS = [
+  // ── RECURRING ──────────────────────────────────────────
+  {
+    id:"monk_donation", character:"Frère Matthieu", role:"Moine mendiant", portrait:"monk",
+    text:"Monseigneur, notre abbaye tombe en ruine. Un don royal serait béni des cieux.",
+    left: { label:"Refuser",  effects:{church:-12}, feedback:"Le frère repart, amer." },
+    right:{ label:"Financer", effects:{church:+18,treasury:-15}, feedback:"Dieu vous remercie. Votre banquier, moins." }
+  },
+  {
+    id:"general_campaign", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
+    text:"Sire, nos voisins s'agitent. Une campagne s'impose. Donnez-moi des hommes.",
+    left: { label:"Refuser",   effects:{army:-15,people:+5}, feedback:"Les soldats grognent." },
+    right:{ label:"En guerre", effects:{army:+20,treasury:-20,people:-10}, feedback:"La guerre commence. Gloire ou ruine." }
+  },
+  {
+    id:"peasant_tax", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Mon Roi, les taxes écrasent nos familles. Pourriez-vous les alléger ?",
+    left: { label:"Non",      effects:{people:-20,treasury:+10}, feedback:"La grogne monte." },
+    right:{ label:"Alléger",  effects:{people:+20,treasury:-15}, feedback:"Le peuple vous acclame." }
+  },
+  {
+    id:"merchant_guild", character:"Dame Aurore", role:"Marchande en chef", portrait:"merchant",
+    text:"Accordez-nous l'exclusivité des routes de l'Est, et vos coffres déborderont.",
+    left: { label:"Refuser",   effects:{treasury:-5,people:+8}, feedback:"Les petits artisans respirent." },
+    right:{ label:"Accorder",  effects:{treasury:+25,people:-15}, feedback:"Les marchands dansent. Les autres, non." }
+  },
+  {
+    id:"witch_trial", character:"L'Inquisiteur", role:"Bras armé de l'Église", portrait:"inquisitor",
+    text:"Sire, une sorcière a été trouvée au village. Ordonnez son bûcher.",
+    left: { label:"Innocenter", effects:{church:-20,people:+10}, feedback:"L'Inquisiteur part, furieux." },
+    right:{ label:"Brûler",    effects:{church:+15,people:-15}, feedback:"Les flammes illuminent la nuit." }
+  },
+  {
+    id:"plague", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    text:"Une épidémie se répand, Sire. Je peux endiguer le fléau, mais cela coûtera cher.",
+    left: { label:"Économiser", effects:{people:-25,treasury:+5}, feedback:"Le peuple souffre. Vous économisez." },
+    right:{ label:"Soigner",   effects:{people:+20,treasury:-20}, feedback:"La peste recule." }
+  },
+  {
+    id:"tournament", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
+    text:"Sire ! Organisez un tournoi ! Le peuple réclame du spectacle et des lances !",
+    left: { label:"Refuser",    effects:{people:-8}, feedback:"Pippo pleure dans un coin." },
+    right:{ label:"Organiser",  effects:{people:+15,treasury:-12,army:+5}, feedback:"La foule exulte sous les drapeaux." }
+  },
+  {
+    id:"spy_report", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"Sire... votre Général mijote quelque chose. Dois-je... le faire disparaître ?",
+    left: { label:"Laisser",    effects:{army:+5}, feedback:"Vous jouez avec le feu." },
+    right:{ label:"Éliminer",  effects:{army:-20,treasury:-5}, feedback:"Le problème disparaît. Pour l'instant.", unlocks:"general_ghost" }
+  },
+  {
+    id:"bishop_ambition", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"Je pourrais devenir Archevêque... avec votre soutien, bien entendu.",
+    left: { label:"Refuser",   effects:{church:-15}, feedback:"L'évêque vous toise froidement." },
+    right:{ label:"Soutenir",  effects:{church:+20,treasury:-10,army:-5}, feedback:"L'Église vous est redevable." }
+  },
+  {
+    id:"astrologer_prophecy", character:"Maître Étoile", role:"Astrologue royal", portrait:"astrologer",
+    text:"Les astres parlent, Sire ! Jupiter est en conjonction avec... votre mort prochaine.",
+    left: { label:"Ignorer",    effects:{church:-5,people:-5}, feedback:"Les étoiles haussent les épaules." },
+    right:{ label:"Le croire", effects:{treasury:-10}, feedback:"Vous passez la nuit à trembler. Inutilement." }
+  },
+  {
+    id:"lost_sheep", character:"Bertrand", role:"Berger du village", portrait:"peasant",
+    text:"Sire... mon mouton a mangé le jardin royal. Pardon. Il s'appelle Bernard.",
+    left: { label:"Pardonner",  effects:{people:+5}, feedback:"Bernard bêle, heureux." },
+    right:{ label:"Exécuter",  effects:{people:-15,church:-5}, feedback:"Le mouton est mort. Vous vous sentez terrible." }
+  },
+  {
+    id:"merchant_loan", character:"Siméon le Prêteur", role:"Banquier", portrait:"merchant",
+    text:"Un petit prêt, Majesté ? Taux d'intérêt très raisonnable... pour l'instant.",
+    left: { label:"Refuser",   effects:{treasury:-5}, feedback:"Il note quelque chose dans son carnet." },
+    right:{ label:"Emprunter", effects:{treasury:+20,army:-8}, feedback:"L'argent arrive. Les conditions, aussi." }
+  },
+  {
+    id:"harvest_prayer", character:"Frère Théodore", role:"Prêtre du village", portrait:"monk",
+    text:"Les récoltes sont maigres, Sire. Une messe solennelle apaiserait les cœurs.",
+    left: { label:"Refuser",    effects:{church:-10,people:-8}, feedback:"Le ciel reste muet." },
+    right:{ label:"Ordonner",  effects:{church:+12,people:+8,treasury:-8}, feedback:"Les fidèles prient et mangent mieux." }
+  },
+  {
+    id:"knight_honor", character:"Sir Aldebert", role:"Chevalier errant", portrait:"general",
+    text:"Accordez-moi une quête digne de mon épée, ou je rejoins vos ennemis.",
+    left: { label:"Refuser",    effects:{army:-18}, feedback:"Il part. Vers qui ?" },
+    right:{ label:"Une quête", effects:{army:+12,treasury:-10}, feedback:"Il chevauche vers la gloire ou la mort." }
+  },
+  {
+    id:"court_poet", character:"Renaud le Rimeur", role:"Poète de cour", portrait:"jester",
+    text:"Permettez que je compose une ode à votre gloire, Majesté. Éternelle... contre rémunération.",
+    left: { label:"Refuser",    effects:{people:-5}, feedback:"Il compose une satire à la place." },
+    right:{ label:"Commander", effects:{people:+10,treasury:-8}, feedback:"La chanson se répand au marché." }
+  },
+  {
+    id:"physician_poison", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    text:"Sire, j'ai découvert du poison dans votre vin. Quelqu'un vous veut du mal.",
+    left: { label:"Nier",       effects:{army:-10,church:+5}, feedback:"Vous buvez quand même. C'est courageux." },
+    right:{ label:"Enquêter",  effects:{army:+5,treasury:-12}, feedback:"La cour tremble. Le coupable aussi." }
+  },
+  {
+    id:"rebel_village", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Trois villages au nord refusent de payer l'impôt. Ils réclament un représentant.",
+    left: { label:"Réprimer",  effects:{people:-20,army:+10,treasury:+5}, feedback:"Les villages se soumettent, en silence." },
+    right:{ label:"Négocier",  effects:{people:+15,army:-5,treasury:-10}, feedback:"Le dialogue s'ouvre. Lentement." }
+  },
+  {
+    id:"inquisitor_books", character:"L'Inquisiteur", role:"Bras armé de l'Église", portrait:"inquisitor",
+    text:"Des livres hérétiques circulent dans la capitale. Je demande une autodafé.",
+    left: { label:"Interdire",  effects:{church:-15,people:+8}, feedback:"Les intellectuels vous remercient." },
+    right:{ label:"Brûler",    effects:{church:+18,people:-12}, feedback:"Les flammes éclairent la place du marché." }
+  },
+  {
+    id:"general_spy_ring", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
+    text:"Des espions ennemis ont été capturés. Dois-je les exécuter ou les retourner ?",
+    left: { label:"Exécuter",  effects:{army:+8,church:-5}, feedback:"Un message clair est envoyé." },
+    right:{ label:"Retourner", effects:{army:+15,treasury:-12}, feedback:"L'ennemi ne sait plus qui lui ment." }
+  },
+  {
+    id:"jester_private", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
+    text:"Psst, Sire... j'ai entendu quelque chose que vous devriez savoir sur votre évêque.",
+    left: { label:"Non merci",  effects:{church:+5}, feedback:"L'ignorance est parfois une bénédiction." },
+    right:{ label:"Écouter",   effects:{church:-10,army:+5}, feedback:"Pippo chuchote. Vous êtes perturbé." }
+  },
+
+  // ── NARRATIVE : LE DIABLE ──────────────────────────────
+  {
+    id:"devil_arrival", character:"L'Étranger", role:"???", portrait:"devil",
+    text:"Bonsoir, Majesté. Il fait si froid dehors cette nuit... Puis-je entrer un moment ?",
+    condition: s => s.reignCount >= 3,
+    unique: true,
+    left: { label:"Fermer",   effects:{church:+10}, feedback:"Il reviendra. Il a le temps.", flags:["devil_met"] },
+    right:{ label:"Entrer",  effects:{people:-5,treasury:+20}, feedback:"Il sourit. Ce n'est pas rassurant.", flags:["devil_met","devil_welcomed"] }
+  },
+  {
+    id:"devil_whisper", character:"Le Diable", role:"Visiteur de minuit", portrait:"devil",
+    text:"Vous régnez bien, Majesté... mais si vous pouviez régner éternellement ?",
+    condition: s => s.flags.has("devil_welcomed") && s.reignCount >= 4,
+    unique: true,
+    left: { label:"Impossible", effects:{church:+15,treasury:-5}, feedback:"Il rit doucement." },
+    right:{ label:"Intéressant", effects:{treasury:+15,church:-15}, feedback:"Son sourire s'élargit.", flags:["devil_interested"] }
+  },
+  {
+    id:"devil_pact", character:"Le Diable", role:"Négociateur infernal", portrait:"devil",
+    text:"Un pacte, Majesté. Un règne sans fin. En échange... votre âme immortelle. Simple, non ?",
+    condition: s => s.reignCount >= 5 && s.flags.has("devil_met"),
+    unique: true,
+    left: { label:"Refuser",   effects:{church:+15,army:-5}, feedback:"Une autre fois, dit-il en disparaissant.", flags:["devil_pact_refused"] },
+    right:{ label:"Accepter", effects:{treasury:+50,church:-40}, feedback:"Il rit. Vous avez les yeux qui brillent.", flags:["devil_pact_accepted"] }
+  },
+  {
+    id:"devil_bible", character:"Le Diable", role:"Ancien créancier", portrait:"devil",
+    text:"Vous avez refusé mon pacte. Bien. Mais voici un grimoire qui pourrait vous intéresser...",
+    condition: s => s.flags.has("devil_pact_refused") && s.reignCount >= 7,
+    unique: true,
+    left: { label:"Refuser",   effects:{church:+20}, feedback:"La sagesse parfois se mérite." },
+    right:{ label:"Prendre",  effects:{church:-30,army:+20,people:+20}, feedback:"Le grimoire brûle froid dans vos mains.", flags:["has_grimoire"] }
+  },
+  {
+    id:"devil_final", character:"Le Diable", role:"L'Adversaire", portrait:"devil",
+    text:"Le moment est venu. Avec ce grimoire, vous pouvez briser la malédiction. Ou tout perdre.",
+    condition: s => s.flags.has("has_grimoire") && s.reignCount >= 10,
+    unique: true,
+    left: { label:"Renoncer",  effects:{church:+30,treasury:-30}, feedback:"La malédiction continue." },
+    right:{ label:"Briser",   effects:{}, feedback:"...", triggersVictory: true }
+  },
+  {
+    id:"devil_collection", character:"Le Diable", role:"Créancier", portrait:"devil",
+    text:"L'heure du règlement est venue, Majesté. Tout ce que vous avez m'appartient.",
+    condition: s => s.flags.has("devil_pact_accepted") && s.reignCount >= 7,
+    unique: true,
+    left: { label:"Résister",  effects:{church:+30,treasury:-40}, feedback:"La résistance coûte cher." },
+    right:{ label:"Céder",    effects:{treasury:-50,church:-10}, feedback:"Il repart satisfait. Pour l'instant." }
+  },
+
+  // ── CHAINED ────────────────────────────────────────────
+  {
+    id:"general_ghost", character:"Le Spectre du Général", role:"Vengeance incarnée", portrait:"ghost",
+    text:"Mon sang est sur vos mains, Sire. L'armée ne vous oubliera pas.",
+    condition: s => s.flags.has("general_killed"),
+    unique: true,
+    left: { label:"Fuir",    effects:{army:-10,treasury:-5}, feedback:"Les fantômes ne poursuivent pas loin." },
+    right:{ label:"Défier", effects:{army:-25,people:+10}, feedback:"Votre bravade impressionne. Pas l'armée." }
+  },
+
+  // ── BONUS ──────────────────────────────────────────────
+  {
+    id:"blessed_harvest", character:"Frère Matthieu", role:"Moine mendiant", portrait:"monk",
+    text:"Miracle, Sire ! Les récoltes sont miraculeusement abondantes cette année ! L'Église remercie votre générosité passée.",
+    condition: s => s.flags.has("monk_funded"),
+    left: { label:"Humble",   effects:{church:+5,people:+5}, feedback:"La grâce divine sourit." },
+    right:{ label:"Festoyer", effects:{people:+15,treasury:-8}, feedback:"Le banquet royal est mémorable." }
+  },
+  {
+    id:"tax_collector", character:"Inspecteur Renard", role:"Collecteur royal", portrait:"spy",
+    text:"Majesté, vos impôts peuvent être augmentés sans provoquer de révolte... si on s'y prend bien.",
+    left: { label:"Refuser",   effects:{people:+5}, feedback:"La prudence a du bon." },
+    right:{ label:"Augmenter", effects:{treasury:+20,people:-18}, feedback:"L'argent rentre. La popularité sort." }
+  },
+  {
+    id:"merchant_fraud", character:"Dame Aurore", role:"Marchande en chef", portrait:"merchant",
+    text:"Sire, un concurrent me fait une concurrence déloyale. Un mot de vous le ferait taire.",
+    left: { label:"Refuser",    effects:{people:+8,treasury:-5}, feedback:"La libre concurrence, c'est sacré." },
+    right:{ label:"Intervenir", effects:{treasury:+15,people:-10,church:-5}, feedback:"Le concurrent se tait. Définitivement." }
+  },
+  {
+    id:"drought", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"La sécheresse frappe, Sire. Sans aide, le peuple mourra de faim cet hiver.",
+    left: { label:"Rien faire", effects:{people:-25}, feedback:"La disette arrive." },
+    right:{ label:"Aider",     effects:{people:+10,treasury:-22}, feedback:"Les greniers royaux s'ouvrent." }
+  },
+  {
+    id:"mercenary", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
+    text:"Des mercenaires sont disponibles. Chers, mais efficaces. Renforçons nos rangs.",
+    left: { label:"Non",       effects:{army:-5}, feedback:"Les mercenaires partent au plus offrant." },
+    right:{ label:"Recruter", effects:{army:+18,treasury:-25}, feedback:"De nouveaux visages à la caserne." }
+  },
+  {
+    id:"heretic_philosopher", character:"Maître Galilée", role:"Philosophe suspect", portrait:"astrologer",
+    text:"Le soleil est au centre, Majesté. La Terre tourne. L'Église a tort. Dois-je me taire ?",
+    left: { label:"Oui, taisez-vous", effects:{church:+15,people:-8}, feedback:"La vérité attend." },
+    right:{ label:"Publiez",          effects:{church:-25,people:+15}, feedback:"L'Inquisition s'agite." }
+  },
+  {
+    id:"plague_2", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    text:"Une nouvelle épidémie menace les quartiers est. Mesures préventives ou traitement curatif ?",
+    left: { label:"Prévention", effects:{people:+8,treasury:-15}, feedback:"Sage précaution." },
+    right:{ label:"Curatif",   effects:{people:-10,treasury:-20}, feedback:"Trop tard pour certains." }
+  },
+  {
+    id:"cathedral", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"Construisons une cathédrale digne de votre règne ! Elle durera des siècles.",
+    left: { label:"Plus tard",  effects:{church:-10}, feedback:"Le chantier attend." },
+    right:{ label:"Construire", effects:{church:+25,treasury:-30,people:+10}, feedback:"Les pierres montent vers le ciel." }
+  },
+  {
+    id:"army_revolt", character:"Capitaine Feroc", role:"Officier rebelle", portrait:"general",
+    text:"Mes hommes n'ont pas été payés depuis trois mois. Réglez-nous ou nous réglons ça autrement.",
+    left: { label:"Refuser",  effects:{army:-30}, feedback:"Les soldats lèvent leurs épées. Vers vous." },
+    right:{ label:"Payer",   effects:{army:+10,treasury:-20}, feedback:"La mutinerie s'éteint." }
+  },
+  {
+    id:"royal_marriage", character:"L'Ambassadeur", role:"Diplomate étranger", portrait:"merchant",
+    text:"Le roi voisin offre sa fille en mariage. Alliance, paix... et une dot conséquente.",
+    left: { label:"Refuser",   effects:{army:-10,people:+5}, feedback:"L'ambassadeur repart insulté." },
+    right:{ label:"Accepter", effects:{army:+15,treasury:+20,church:+5}, feedback:"Les cloches sonnent. La paix, peut-être." }
+  },
+  {
+    id:"jester_secret2", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
+    text:"Sire ! J'ai une blague terrible et je ne peux pas la garder pour moi !",
+    left: { label:"Taisez-vous", effects:{people:-3}, feedback:"Pippo est vexé." },
+    right:{ label:"Racontez !",  effects:{people:+8}, feedback:"Vous riez. Ça fait du bien." }
+  },
+
+  // ── NOUVEAUX PERSONNAGES : LE NOBLE ────────────────────
+  {
+    id:"noble_land", character:"Seigneur Montbrac", role:"Noble de province", portrait:"noble",
+    text:"Sire, mes terres du nord souffrent. Une exemption fiscale temporaire suffirait.",
+    left: { label:"Refuser",   effects:{army:-8,treasury:+8}, feedback:"Il s'en va, les dents serrées." },
+    right:{ label:"Accorder", effects:{army:+10,treasury:-12}, feedback:"Il vous baise la main. Sincèrement ? Peut-être." }
+  },
+  {
+    id:"noble_duel", character:"Seigneur Ferrant", role:"Noble offensé", portrait:"noble",
+    text:"Un roturier m'a insulté en public, Sire. J'exige le droit au duel. Accordez-le.",
+    left: { label:"Refuser",    effects:{army:-10,people:+8}, feedback:"Le noble fulmine. Le roturier respire." },
+    right:{ label:"Accorder",  effects:{army:+8,church:-6}, feedback:"Le duel a lieu à l'aube. Une vie de moins." }
+  },
+  {
+    id:"noble_feast", character:"Comtesse Iseline", role:"Aristocrate raffinée", portrait:"noble",
+    text:"Mon banquet saisonnier requiert votre présence royale, Majesté. Viendrez-vous ?",
+    left: { label:"Décliner",  effects:{army:-5,people:+5}, feedback:"Elle sourit froidement. Un froid qui dure." },
+    right:{ label:"Y aller",  effects:{army:+8,treasury:-10,people:+5}, feedback:"Le vin coule. Les langues aussi." }
+  },
+  {
+    id:"noble_petition", character:"Baron Cruchard", role:"Baron mécontent", portrait:"noble",
+    text:"Les nobles réclament un conseil. Ils veulent peser sur vos décisions, Sire.",
+    left: { label:"Refuser",   effects:{army:-15}, feedback:"La noblesse murmure. Fortement." },
+    right:{ label:"Accepter", effects:{army:+12,people:-8,church:+5}, feedback:"Le conseil siège. Pour le meilleur et le pire." }
+  },
+  {
+    id:"noble_inheritance", character:"Seigneur Montbrac", role:"Noble de province", portrait:"noble",
+    text:"Mon cousin est mort sans héritier. Ses terres doivent revenir à la couronne... ou à moi.",
+    left: { label:"À la couronne", effects:{treasury:+18,army:-12}, feedback:"La couronne s'enrichit. La noblesse, pas." },
+    right:{ label:"À lui",        effects:{army:+15,treasury:-8}, feedback:"Sa gratitude est sincère. Ses terres, lucratives." }
+  },
+  {
+    id:"noble_conspiracy", character:"Comte Valdombre", role:"Noble ambigu", portrait:"noble",
+    text:"Sire, certains nobles complotent contre vous. Je peux vous donner des noms... contre faveurs.",
+    left: { label:"Refuser",    effects:{army:-8}, feedback:"Il hausse les épaules. Les complots continuent." },
+    right:{ label:"Négocier",  effects:{army:+5,treasury:-15}, feedback:"Des noms. Des arrestations. Le silence.", flags:["purged_nobles"] }
+  },
+
+  // ── NOUVELLE HÉROÏNE : LA PAYSANNE ─────────────────────
+  {
+    id:"widow_land", character:"Margot la Veuve", role:"Paysanne courageuse", portrait:"peasant_woman",
+    text:"Mon mari est mort à la guerre. Mes enfants ont faim. Peut-on me rendre ses terres ?",
+    left: { label:"Refuser",   effects:{people:-15,church:-8}, feedback:"Elle repart les yeux secs. Ils brûleront longtemps." },
+    right:{ label:"Accorder", effects:{people:+15,treasury:-8}, feedback:"Elle vous bénit. C'est peut-être sincère." }
+  },
+  {
+    id:"midwife_herb", character:"Gersende la Sage", role:"Sage-femme du village", portrait:"peasant_woman",
+    text:"Mes herbes guérissent depuis trente ans, Sire. L'Inquisiteur dit que c'est de la sorcellerie.",
+    left: { label:"La protéger", effects:{people:+12,church:-18}, feedback:"Elle continue ses soins. L'Inquisiteur aussi." },
+    right:{ label:"L'arrêter",  effects:{church:+10,people:-20}, feedback:"Le village perd sa guérisseuse. Et vous, votre réputation." }
+  },
+  {
+    id:"peasant_leader", character:"Jeannette la Forte", role:"Meneuse paysanne", portrait:"peasant_woman",
+    text:"Les femmes du marché s'organisent. Nous voulons peser notre grain nous-mêmes. Autorisez-le.",
+    left: { label:"Non",        effects:{people:-12,treasury:+5}, feedback:"Elles s'organisent quand même. En secret." },
+    right:{ label:"Autoriser", effects:{people:+18,treasury:-8}, feedback:"Le marché bourdonne d'une énergie nouvelle." }
+  },
+  {
+    id:"village_healer", character:"Gersende la Sage", role:"Sage-femme du village", portrait:"peasant_woman",
+    text:"Une fièvre frappe les enfants du bourg, Sire. Mes remèdes coûtent peu mais il faut du temps.",
+    left: { label:"Ignorer",    effects:{people:-18}, feedback:"La fièvre emporte les plus fragiles." },
+    right:{ label:"Soutenir",  effects:{people:+14,treasury:-6}, feedback:"Les enfants guérissent. Les mères vous bénissent." }
+  },
+  {
+    id:"washerwomen_riot", character:"Margot la Veuve", role:"Paysanne courageuse", portrait:"peasant_woman",
+    text:"Les laveuses du fleuve refusent la nouvelle taxe sur l'eau. Elles bloquent le pont.",
+    left: { label:"Réprimer",  effects:{people:-18,army:+5}, feedback:"Le pont est dégagé. La colère, non." },
+    right:{ label:"Annuler",   effects:{people:+12,treasury:-10}, feedback:"Elles chantent en reprenant le travail." }
+  },
+
+  // ── L'ALCHIMISTE ────────────────────────────────────────
+  {
+    id:"alchemist_gold", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"Sire ! J'ai presque réussi à transmuter le plomb en or. Encore quelques pièces d'investissement.",
+    left: { label:"Refuser",   effects:{treasury:+5}, feedback:"Il repart à ses fourneaux avec ses économies." },
+    right:{ label:"Financer", effects:{treasury:-15}, feedback:"La fumée est prometteuse. Très prometteuse.", flags:["alchemist_funded"], unlocks:"alchemist_result" }
+  },
+  {
+    id:"alchemist_result", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"Sire... ce n'est pas tout à fait de l'or. Mais ça brille ! Et ça sent très fort.",
+    condition: s => s.flags.has("alchemist_funded"),
+    unique: true,
+    left: { label:"Le virer",   effects:{church:+5,people:+5}, feedback:"Il part avec ses formules. Vers quel roi ?" },
+    right:{ label:"Continuer", effects:{treasury:-10}, feedback:"Les fourneaux fument de plus belle.", flags:["alchemist_persists"] }
+  },
+  {
+    id:"alchemist_explosion", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"Majesté... il y a eu un petit incident dans l'aile est. Rien de grave. Enfin, presque.",
+    condition: s => s.flags.has("alchemist_persists"),
+    unique: true,
+    left: { label:"Punir",      effects:{church:+8,army:-5,treasury:-10}, feedback:"Il reconstruit. À vos frais." },
+    right:{ label:"Pardonner", effects:{church:-8,army:+5}, feedback:"Sa reconnaissance est infinie. Et coûteuse." }
+  },
+  {
+    id:"alchemist_poison", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"J'ai concocté une substance... discrète. Elle pourrait résoudre vos problèmes politiques.",
+    left: { label:"Jamais",     effects:{church:+12}, feedback:"La morale triomphe. Pour l'instant." },
+    right:{ label:"Intéressant", effects:{army:+8,church:-15,people:-5}, feedback:"Votre ennemi tombe malade. Très malade.", flags:["used_poison"] }
+  },
+  {
+    id:"alchemist_elixir", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"Un élixir de longue vie, Sire ! Vingt années supplémentaires, garanties. Ou remboursées.",
+    left: { label:"Sceptique",  effects:{people:+5}, feedback:"La raison l'emporte. Cette fois." },
+    right:{ label:"Boire",     effects:{treasury:-20,church:-5}, feedback:"Le goût est... particulier. Mais vous vous sentez... différent." }
+  },
+
+  // ── LE CROISÉ ───────────────────────────────────────────
+  {
+    id:"crusader_call", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"Sire, le Saint-Sépulcre appelle ! Une croisade renforcerait votre légitimité divine.",
+    left: { label:"Refuser",    effects:{church:-15,army:+5}, feedback:"L'Église est déçue. Dieu peut-être moins." },
+    right:{ label:"Soutenir",  effects:{church:+20,treasury:-25,army:-10}, feedback:"Les chevaliers partent. Beaucoup ne reviendront pas." }
+  },
+  {
+    id:"crusader_return", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"Je reviens de Terre Sainte, Sire. Blessé, appauvri, mais j'ai ramené des reliques.",
+    left: { label:"Ignorer",    effects:{army:-8,church:-5}, feedback:"Il n'oubliera pas cet affront." },
+    right:{ label:"Accueillir", effects:{church:+15,army:+10,treasury:-8}, feedback:"Son récit galvanise la cour." }
+  },
+  {
+    id:"crusader_relic", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"Cette relique guérit, paraît-il. Dois-je la remettre à l'Église ou la garder au palais ?",
+    condition: s => s.reignCount >= 2,
+    left: { label:"À l'Église", effects:{church:+20,people:+8}, feedback:"L'Église la vénère. Le peuple aussi." },
+    right:{ label:"Au palais", effects:{church:-10,army:+5,treasury:+10}, feedback:"Elle orne votre trône. Magnifiquement." }
+  },
+  {
+    id:"crusader_prisoner", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"J'ai capturé un émir lors de ma croisade. Rançon ou échange diplomatique ?",
+    left: { label:"Rançon",      effects:{treasury:+25,army:+5}, feedback:"L'or arrive. La réputation, moins." },
+    right:{ label:"Diplomatie", effects:{treasury:-5,church:+8,army:+15}, feedback:"Un traité de paix inattendu naît de cet échange." }
+  },
+  {
+    id:"crusader_heresy", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"En Orient, j'ai appris des choses... sur notre foi. Des choses que l'Église n'aimerait pas.",
+    condition: s => s.reignCount >= 4,
+    unique: false,
+    left: { label:"Se taire",   effects:{church:+10}, feedback:"La discrétion est une vertu." },
+    right:{ label:"Partager",  effects:{church:-20,people:+15,army:+5}, feedback:"La cour est fascinée. L'Inquisiteur, pas." }
+  },
+
+  // ── NOUVEAUX PERSONNAGES RÉCURRENTS ────────────────────
+  {
+    id:"vintner_harvest", character:"Gontran le Vigneron", role:"Maître vigneron", portrait:"peasant",
+    text:"La récolte est exceptionnelle, Sire. Mais sans financement, les caves ne suffiront pas.",
+    left: { label:"Tant pis",   effects:{treasury:+3,people:-5}, feedback:"Le vin déborde dans les fossés. Symboliquement." },
+    right:{ label:"Financer",  effects:{treasury:-8,people:+10}, feedback:"Le vin royal sera légendaire." }
+  },
+  {
+    id:"scholar_library", character:"Maître Parcheminius", role:"Érudit royal", portrait:"astrologer",
+    text:"Une bibliothèque royale s'impose, Sire. Le savoir est le vrai trésor d'un royaume.",
+    left: { label:"Inutile",    effects:{church:-8,people:+5}, feedback:"Les livres resteront dans les monastères." },
+    right:{ label:"Construire", effects:{church:+5,people:+12,treasury:-18}, feedback:"Les scribes s'affairent. La connaissance s'accumule." }
+  },
+  {
+    id:"ambassador_trade", character:"L'Ambassadeur Ibrahim", role:"Émissaire du Sud", portrait:"merchant",
+    text:"Mon sultan propose un traité commercial. Soie, épices, or — contre vos laines et vos vins.",
+    left: { label:"Refuser",    effects:{church:+8,treasury:-5}, feedback:"L'Église approuve. Les marchands, non." },
+    right:{ label:"Accepter",  effects:{treasury:+20,church:-12,people:+8}, feedback:"Les caravanes arrivent. L'odeur des épices envahit la cour." }
+  },
+  {
+    id:"orphan_boy", character:"Petit Remi", role:"Orphelin de la cour", portrait:"peasant",
+    text:"Sire... je n'ai nulle part où aller. Puis-je rester à la cour comme page ?",
+    left: { label:"Non",        effects:{people:-8,church:-5}, feedback:"Il repart dans la rue. Quelqu'un d'autre lui ouvrira une porte." },
+    right:{ label:"Accepter",  effects:{people:+10,army:+5}, feedback:"Un page loyal pour peu. Et un futur chevalier, peut-être." }
+  },
+  {
+    id:"magistrate_reform", character:"Juge Séverin", role:"Magistrat royal", portrait:"bishop",
+    text:"Les lois sont obsolètes, Sire. Une réforme de la justice s'impose. Mais elle déplaira aux nobles.",
+    left: { label:"Statu quo",  effects:{army:+5,people:-10}, feedback:"L'injustice perdure. Confortablement." },
+    right:{ label:"Réformer",  effects:{people:+15,army:-12,church:+5}, feedback:"La loi change. Les nobles s'agitent." }
+  },
+  {
+    id:"pirate_tribute", character:"Capitaine Estorc", role:"Pirate repenti", portrait:"spy",
+    text:"Je contrôle les mers du nord. Payez-moi et je protège vos navires marchands.",
+    left: { label:"Jamais",     effects:{treasury:-8,army:+5}, feedback:"Vos navires seront attaqués. Vous l'aviez dit." },
+    right:{ label:"Payer",     effects:{treasury:-15,people:+5}, feedback:"Les mers sont plus calmes. Tant qu'on paie." }
+  },
+  {
+    id:"architect_bridge", character:"Maître Bâtisseur Oric", role:"Architecte royal", portrait:"merchant",
+    text:"Un pont sur le grand fleuve changerait tout, Sire. Commerce, armée, unité du royaume.",
+    left: { label:"Trop cher",  effects:{people:-5,treasury:+5}, feedback:"Le bac continue. Lentement." },
+    right:{ label:"Construire", effects:{treasury:-22,people:+12,army:+8}, feedback:"Le pont s'élève. Le royaume se lie." }
+  },
+  {
+    id:"monk_relic_fake", character:"Frère Matthieu", role:"Moine mendiant", portrait:"monk",
+    text:"Voici une relique sacrée, Sire — un os du saint patron ! Acquérez-la pour protéger le royaume.",
+    left: { label:"Refuser",    effects:{church:-5}, feedback:"Il repart avec son os. Qui est peut-être celui d'un chien." },
+    right:{ label:"Acheter",   effects:{church:+12,treasury:-15}, feedback:"La relique trône fièrement. Sa sainteté est... débattable." }
+  },
+  {
+    id:"general_promotion", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
+    text:"Mes officiers méritent d'être promus, Sire. Cela coûte mais les maintient loyaux.",
+    left: { label:"Refuser",    effects:{army:-10}, feedback:"Les officiers murmèrent. Et les murmures voyagent." },
+    right:{ label:"Promouvoir", effects:{army:+15,treasury:-12}, feedback:"La loyauté se mesure à l'épaulette." }
+  },
+  {
+    id:"physician_aging", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    text:"Sire, votre constitution préoccupe. Régime, exercice, repos. Acceptez-vous ma prescription ?",
+    left: { label:"Ignorer",    effects:{people:-5}, feedback:"Vous mangez comme un roi. C'est précisément le problème." },
+    right:{ label:"Obéir",     effects:{people:+8,army:+5}, feedback:"Vous vous portez mieux. Votre cuisine beaucoup moins." }
+  },
+  {
+    id:"spy_counter", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"Un réseau d'espions étrangers infiltre votre cour, Sire. J'ai identifié trois suspects.",
+    left: { label:"Ignorer",    effects:{army:-8,treasury:-5}, feedback:"Ils continuent. Efficacement." },
+    right:{ label:"Arrêter",   effects:{army:+10,church:-8,treasury:-10}, feedback:"Trois aveux. Et beaucoup de questions sans réponse." }
+  },
+  {
+    id:"artist_portrait", character:"Peintre Donatian", role:"Artiste de cour", portrait:"jester",
+    text:"Votre portrait royal est obsolète, Sire. Permettez que je vous immortalise à votre meilleur.",
+    left: { label:"Non",        effects:{people:-3}, feedback:"L'ancien portrait vous vieillit. Selon lui." },
+    right:{ label:"Bien sûr",  effects:{people:+8,treasury:-8}, feedback:"Votre image rayonne dans tout le royaume. Il a quelque peu flatté." }
+  },
+  {
+    id:"chancellor_vacancy", character:"Dame Aurore", role:"Marchande en chef", portrait:"merchant",
+    text:"Le poste de chancelier est vacant, Sire. Permettez-moi de proposer... ma candidature.",
+    left: { label:"Non",        effects:{treasury:-5,people:+5}, feedback:"Elle accepte le refus. Pour l'instant." },
+    right:{ label:"Oui",       effects:{treasury:+15,army:-8,people:-5}, feedback:"Elle gouverne bien. Peut-être trop bien." }
+  },
+  {
+    id:"fire_district", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Le quartier du tanneurs a brûlé cette nuit. Deux cents familles sans abri.",
+    left: { label:"Ignorer",    effects:{people:-20}, feedback:"Elles reconstruisent seules. Lentement. Avec rancœur." },
+    right:{ label:"Aider",     effects:{people:+18,treasury:-16}, feedback:"Les murs se relèvent. Votre réputation aussi." }
+  },
+  {
+    id:"monastery_wine", character:"Frère Théodore", role:"Prêtre du village", portrait:"monk",
+    text:"Notre monastère produit un vin exceptionnel. Accepteriez-vous d'en faire le vin royal ?",
+    left: { label:"Non merci",  effects:{church:-5}, feedback:"Ils vendent ailleurs. Très bien, d'ailleurs." },
+    right:{ label:"Volontiers", effects:{church:+10,treasury:-8,people:+5}, feedback:"La cour apprécie. Les têtes aussi, le lendemain." }
+  },
+  {
+    id:"herald_news", character:"Héraut Barnabas", role:"Héraut royal", portrait:"jester",
+    text:"Sire ! Une nouvelle extraordinaire ! Un veau à deux têtes est né au village de Cressac !",
+    left: { label:"Et alors ?",  effects:{people:-3}, feedback:"Barnabas est mortifié. Le veau, indifférent." },
+    right:{ label:"Célébrons !",  effects:{people:+10,treasury:-5}, feedback:"L'omen est interprété favorablement. Par tout le monde." }
+  },
+  {
+    id:"tax_collector2", character:"Inspecteur Renard", role:"Collecteur royal", portrait:"spy",
+    text:"Sire, j'ai découvert un noble qui dissimule ses revenus. Une occasion pour la couronne.",
+    left: { label:"Laisser",    effects:{treasury:-5}, feedback:"Le noble continue. Avec moins de discrétion." },
+    right:{ label:"Poursuivre", effects:{treasury:+15,army:-10}, feedback:"Les coffres royaux s'alourdissent. Les rancœurs aussi." }
+  },
+  {
+    id:"bishop_relics", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"La cathédrale mérite de nouvelles reliques. J'en ai repéré à Rome. Le prix est... apostolique.",
+    left: { label:"Trop cher",  effects:{church:-10}, feedback:"L'évêque prie pour votre avarice." },
+    right:{ label:"Financer",  effects:{church:+18,treasury:-20}, feedback:"Les pèlerins affluent. Et leurs offrandes aussi." }
+  },
+  {
+    id:"knight_tournament_2", character:"Sir Aldebert", role:"Chevalier errant", portrait:"general",
+    text:"Le tournoi de joute de la saison prochaine — autoriserez-vous les chevaliers étrangers ?",
+    left: { label:"Non",        effects:{army:+5,people:+5}, feedback:"Vos chevaliers dominent. Et le savent." },
+    right:{ label:"Oui",       effects:{army:-5,people:+12,treasury:+8}, feedback:"Les étrangers fascinent. Certains restent." }
+  },
+  {
+    id:"plague_rat", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    text:"Des rats infestent les greniers royaux. La peste pourrait suivre. Mesures d'urgence ?",
+    left: { label:"Pas urgent",  effects:{people:-15,treasury:+5}, feedback:"Les rats prolifèrent. Puis la fièvre." },
+    right:{ label:"Agir",       effects:{people:+8,treasury:-12}, feedback:"Les greniers sont purifiés. Les rats, moins." }
+  },
+  {
+    id:"fortune_teller", character:"Sibille la Voyante", role:"Voyante errante", portrait:"astrologer",
+    text:"Je vois votre futur dans ces cartes, Majesté. Il est... intéressant. Vous voulez en savoir plus ?",
+    left: { label:"Non",         effects:{church:+5}, feedback:"Elle part en murmurant quelque chose. Sur vous." },
+    right:{ label:"Oui",        effects:{treasury:-8,people:+5}, feedback:"Elle parle longtemps. Vous ne dormez pas de la nuit." }
+  },
+  {
+    id:"lumberjack_forest", character:"Maître Bücheron", role:"Chef des bûcherons", portrait:"peasant",
+    text:"La forêt royale est épuisée. Réduisons l'abattage ou cherchons d'autres bois ?",
+    left: { label:"Réduire",    effects:{people:-8,treasury:-5}, feedback:"Le bois manque. Les charpentiers aussi." },
+    right:{ label:"Chercher",  effects:{treasury:-12,army:+5}, feedback:"De nouveaux bois sont défrichés. Les loups déplacés." }
+  },
+  {
+    id:"printer_pamphlet", character:"Maître Gutenberg", role:"Imprimeur", portrait:"astrologer",
+    text:"Ma presse peut imprimer des pamphlets royaux — et aussi des idées subversives, si on n'y prend garde.",
+    left: { label:"Interdire",  effects:{church:+10,people:-10}, feedback:"La presse se tait. Pour l'instant." },
+    right:{ label:"Encadrer",  effects:{people:+10,church:-8,treasury:-5}, feedback:"Les idées circulent. Les bonnes et les mauvaises." }
+  },
+  {
+    id:"weather_storm", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"La tempête a détruit les récoltes du sud, Sire. Sans aide immédiate, c'est la famine.",
+    left: { label:"Rien",       effects:{people:-22}, feedback:"La famine arrive. Elle ne repart pas vite." },
+    right:{ label:"Aider",     effects:{people:+15,treasury:-18}, feedback:"Des convois de grain partent vers le sud." }
+  },
+  {
+    id:"foreign_prince", character:"Prince Aleksar", role:"Prince étranger", portrait:"noble",
+    text:"Je fuis mon pays renversé, Sire. Accordez-moi l'asile et je vous apporterai mes connaissances militaires.",
+    left: { label:"Refuser",    effects:{church:+5,army:-5}, feedback:"Il trouve refuge ailleurs. Avec ses secrets." },
+    right:{ label:"Accueillir", effects:{army:+15,treasury:-8,people:+5}, feedback:"Un allié inattendu prend ses quartiers à la cour." }
+  },
+  {
+    id:"canal_project", character:"Maître Bâtisseur Oric", role:"Architecte royal", portrait:"merchant",
+    text:"Un canal reliant les deux fleuves doublerait le commerce. Projet d'une génération.",
+    left: { label:"Remettre",   effects:{treasury:+5,people:-5}, feedback:"La vision attend. Les marchands aussi." },
+    right:{ label:"Lancer",    effects:{treasury:-28,people:+10,army:+5}, feedback:"Les pelles s'activent. Dans vingt ans, ce sera magnifique." }
+  },
+  {
+    id:"bishop_schism", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"Rome conteste mon autorité, Sire. Soutenez-moi et l'Église locale vous obéira directement.",
+    condition: s => s.reignCount >= 4,
+    left: { label:"Rome d'abord", effects:{church:+10,army:-5}, feedback:"L'évêque n'oublie pas. Rome non plus." },
+    right:{ label:"Soutenir",    effects:{church:-5,army:+8,people:+10}, feedback:"Un schisme local prend forme. Dangereux. Profitable." }
+  },
+  {
+    id:"inn_keeper", character:"Thiébaut l'Aubergiste", role:"Aubergiste royal", portrait:"peasant",
+    text:"Mon auberge accueille des voyageurs suspects, Sire. Je peux espionner... pour un prix.",
+    left: { label:"Non",         effects:{army:-5}, feedback:"Les voyageurs bougent librement. Et vos secrets aussi." },
+    right:{ label:"Payer",      effects:{army:+8,treasury:-10}, feedback:"Des informations précieuses arrivent avec les plats.", flags:["inn_spy_active"] }
+  },
+  {
+    id:"inn_intel", character:"Thiébaut l'Aubergiste", role:"Aubergiste royal", portrait:"peasant",
+    text:"Sire, un de vos barons complote avec l'ennemi. Je l'ai entendu hier soir au dîner.",
+    condition: s => s.flags.has("inn_spy_active"),
+    unique: false,
+    left: { label:"Ignorer",     effects:{army:-10}, feedback:"Le complot mûrit en paix." },
+    right:{ label:"Agir",       effects:{army:+12,church:-5,treasury:-8}, feedback:"Le baron est arrêté. Ses complices s'éparpillent." }
+  },
+  {
+    id:"drought_2", character:"Jeannette la Forte", role:"Meneuse paysanne", portrait:"peasant_woman",
+    text:"Les puits sont à sec dans trois provinces. Les bêtes meurent avant les hommes. À peine.",
+    left: { label:"Patience",    effects:{people:-20}, feedback:"La patience a des limites. Le peuple aussi." },
+    right:{ label:"Creuser",    effects:{people:+12,treasury:-15}, feedback:"De nouveaux puits. De nouvelles vies." }
+  },
+  {
+    id:"court_music", character:"Renaud le Rimeur", role:"Poète de cour", portrait:"jester",
+    text:"Un orchestre permanent à la cour élèverait votre prestige au rang des plus grands rois.",
+    left: { label:"Superflu",   effects:{people:-5}, feedback:"La cour chantonne tristement." },
+    right:{ label:"Créer",     effects:{people:+12,treasury:-14}, feedback:"La musique emplit les couloirs. Et les cœurs." }
+  },
+  {
+    id:"veteran_pension", character:"Soldat Grimaud", role:"Vétéran de guerre", portrait:"general",
+    text:"Trente ans de service, Sire. Mes blessures ne me permettent plus de travailler. Une pension ?",
+    left: { label:"Refuser",    effects:{army:-15,people:-8}, feedback:"Il repart sans un mot. C'est pire que des reproches." },
+    right:{ label:"Accorder",  effects:{army:+12,people:+8,treasury:-10}, feedback:"Un vieux soldat pleure discrètement. De gratitude." }
+  },
+  {
+    id:"false_prophet", character:"Frère Illuminé", role:"Prophète errant", portrait:"monk",
+    text:"Je viens apporter la parole de Dieu, Sire. Elle dit que vous devez me donner de l'argent.",
+    left: { label:"Dehors !",   effects:{church:+5,people:+8}, feedback:"Il part en prophétisant votre malheur. Comme tous les autres." },
+    right:{ label:"Écouter",   effects:{church:-15,treasury:-10}, feedback:"Ses disciples se multiplient. Et leurs demandes aussi." }
+  },
+  {
+    id:"hermit_wisdom", character:"L'Ermite du Mont", role:"Sage retiré", portrait:"monk",
+    text:"Je vis seul depuis quarante ans. Je n'ai besoin de rien. Mais vous avez besoin de conseils.",
+    left: { label:"Merci non",   effects:{people:+3}, feedback:"Il retourne à sa grotte. Sage décision de sa part." },
+    right:{ label:"Écouter",    effects:{church:+8,people:+8,army:+5}, feedback:"Une heure avec lui vaut dix ans d'expérience." }
+  },
+  {
+    id:"bandit_problem", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
+    text:"Des brigands ravagent les routes commerciales. Une expédition punitive s'impose.",
+    left: { label:"Négocier",   effects:{people:+5,treasury:-8}, feedback:"Les brigands acceptent. Temporairement." },
+    right:{ label:"Écraser",   effects:{army:+10,treasury:-15,people:+5}, feedback:"Les routes sont sûres. Pour un moment." }
+  },
+  {
+    id:"spy_love", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"Votre ministre des finances est amoureux d'une dame étrangère. Chantage possible.",
+    left: { label:"Refuser",    effects:{church:+8}, feedback:"L'amour continue, sans complications." },
+    right:{ label:"Chanter",   effects:{treasury:+15,church:-12}, feedback:"Le ministre coopère. Avec des larmes dans les yeux." }
+  },
+  {
+    id:"harvest_surplus", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Les granges débordent cette année, Sire. Vendre le surplus ou constituer des réserves ?",
+    left: { label:"Réserves",   effects:{people:+8,treasury:-5}, feedback:"Le peuple dort tranquille. Vos coffres moins." },
+    right:{ label:"Vendre",    effects:{treasury:+15,people:-5}, feedback:"L'or rentre. Et si la prochaine récolte est mauvaise ?" }
+  },
+  {
+    id:"knight_disgrace", character:"Sir Aldebert", role:"Chevalier errant", portrait:"general",
+    text:"J'ai commis une faute d'honneur, Sire. Je mérite d'être destitué. Mais je peux encore servir.",
+    left: { label:"Destituer",  effects:{army:-8,church:+8}, feedback:"L'honneur est sauf. Pas l'armée." },
+    right:{ label:"Pardonner", effects:{army:+10,people:+5}, feedback:"Il vous servira jusqu'à sa mort. Avec gratitude." }
+  },
+  {
+    id:"merchant_monopoly", character:"Siméon le Prêteur", role:"Banquier", portrait:"merchant",
+    text:"J'ai racheté toutes les tanneries du royaume. Sire, j'ai besoin de votre... bénédiction officielle.",
+    left: { label:"Refuser",    effects:{treasury:-5,people:+10}, feedback:"Le marché reste ouvert. Il s'adapte." },
+    right:{ label:"Bénir",     effects:{treasury:+20,people:-18}, feedback:"Le monopole est établi. Le peuple paie le prix." }
+  },
+  {
+    id:"bishop_excommunication", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"Sire, ce noble a insulté l'Église. Dois-je l'excommunier ? Avec votre accord, évidemment.",
+    left: { label:"Non",        effects:{church:-12,army:+8}, feedback:"L'évêque fait sans votre accord. C'est pire." },
+    right:{ label:"Oui",       effects:{church:+15,army:-10,people:-5}, feedback:"Le noble est banni de la messe. Et de votre cour." }
+  },
+  {
+    id:"flood_village", character:"Margot la Veuve", role:"Paysanne courageuse", portrait:"peasant_woman",
+    text:"Le fleuve a débordé, Sire. Le village de Rougerive est sous les eaux. Les gens fuient.",
+    left: { label:"Débrouillards", effects:{people:-18}, feedback:"Ils se débrouillent. Certains moins bien que d'autres." },
+    right:{ label:"Secourir",     effects:{people:+16,treasury:-14}, feedback:"Les barques royales sauvent ce qui peut l'être." }
+  },
+  {
+    id:"jester_impersonation", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
+    text:"Sire, j'ai imité l'évêque pendant le banquet. Il n'a pas ri. Dois-je m'excuser ?",
+    left: { label:"Excuse-toi",  effects:{church:+8,people:-5}, feedback:"L'évêque accepte. Froidement." },
+    right:{ label:"Recommence",  effects:{church:-12,people:+15}, feedback:"La cour rit. L'évêque note." }
+  },
+  {
+    id:"pilgrim_road", character:"Frère Matthieu", role:"Moine mendiant", portrait:"monk",
+    text:"Des pèlerins viennent de loin pour un sanctuaire, Sire. La route est dangereuse.",
+    left: { label:"Tant pis",    effects:{church:-8}, feedback:"Certains n'arrivent pas. L'Église s'en souvient." },
+    right:{ label:"Sécuriser",  effects:{church:+12,army:+5,treasury:-10}, feedback:"Les pèlerins arrivent. Et leurs offrandes aussi." }
+  },
+  {
+    id:"foreign_plague", character:"L'Ambassadeur Ibrahim", role:"Émissaire du Sud", portrait:"merchant",
+    text:"Une maladie ravage les ports du sud. Fermons nos frontières ou maintenons le commerce ?",
+    left: { label:"Fermer",      effects:{treasury:-15,people:+5}, feedback:"La maladie n'entre pas. Le commerce non plus." },
+    right:{ label:"Maintenir",  effects:{treasury:+10,people:-15}, feedback:"Le commerce prospère. Les malades aussi." }
+  },
+  {
+    id:"court_scandal", character:"Héraut Barnabas", role:"Héraut royal", portrait:"jester",
+    text:"Sire ! Un scandale éclate ! Deux de vos conseillers se disputent publiquement votre faveur !",
+    left: { label:"Les ignorer", effects:{army:-8,people:+5}, feedback:"Ils se disputent de plus en plus fort." },
+    right:{ label:"Trancher",   effects:{army:+8,people:-5,church:+5}, feedback:"L'un est renvoyé. L'autre vous est dévoué." }
+  },
+  {
+    id:"miller_monopoly", character:"Gontran le Vigneron", role:"Maître vigneron", portrait:"peasant",
+    text:"Le meunier a triplé ses prix. Le pain est hors de portée du peuple.",
+    left: { label:"Marché libre", effects:{people:-15,treasury:+5}, feedback:"La loi du marché. Le peuple la subit." },
+    right:{ label:"Intervenir",  effects:{people:+12,treasury:-8}, feedback:"Le prix du pain baisse. Le meunier rumine." }
+  },
+  {
+    id:"alchemist_cure", character:"Maître Sulfurus", role:"Alchimiste royal", portrait:"alchemist",
+    text:"J'ai trouvé un remède contre la mélancolie royale ! Une décoction de soufre et de miel.",
+    left: { label:"Non merci",   effects:{army:+3}, feedback:"Votre mélancolie reste. Discrète." },
+    right:{ label:"Essayer",    effects:{people:+8,treasury:-8}, feedback:"Vous vous sentez... énergique. Étrangement énergique." }
+  },
+  {
+    id:"crusader_land", character:"Chevalier Cendrecœur", role:"Croisé de retour", portrait:"crusader",
+    text:"Je reviens sans gloire mais avec des terres conquises à l'est. À qui les attribuer ?",
+    condition: s => s.reignCount >= 3,
+    left: { label:"À la couronne", effects:{treasury:+15,army:-8}, feedback:"La couronne s'élargit. Les chevaliers grognent." },
+    right:{ label:"À l'armée",    effects:{army:+18,treasury:-5}, feedback:"Les soldats sont contents. Pour l'instant." }
+  },
+  {
+    id:"night_thief", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"Quelqu'un a volé des documents royaux. J'ai un suspect. Puis-je agir sans procès ?",
+    left: { label:"Procès",      effects:{people:+10,army:-5,treasury:-8}, feedback:"La justice suit son cours. Lentement." },
+    right:{ label:"Agir",       effects:{army:+8,church:-10}, feedback:"Le suspect disparaît. Les documents aussi, d'ailleurs." }
+  },
+  {
+    id:"fair_complaint", character:"Jeannette la Forte", role:"Meneuse paysanne", portrait:"peasant_woman",
+    text:"À la foire, les marchands trichent sur les poids. Le peuple se fait voler en règle.",
+    left: { label:"Normal",      effects:{people:-10,treasury:+5}, feedback:"La tromperie continue. Légalement." },
+    right:{ label:"Réguler",    effects:{people:+12,treasury:-8}, feedback:"Des inspecteurs sont nommés. Honnêtes, pour l'instant." }
+  },
+  {
+    id:"noble_duel_death", character:"Seigneur Ferrant", role:"Noble offensé", portrait:"noble",
+    text:"Mon fils est mort en duel, Sire. Le meurtrier est un de vos chevaliers favoris.",
+    condition: s => s.reignCount >= 2,
+    left: { label:"Justice",     effects:{army:-15,church:+8}, feedback:"Le chevalier est jugé. L'armée s'indigne." },
+    right:{ label:"Protéger",   effects:{army:+10,people:-12}, feedback:"Le noble rage. La noblesse murmure." }
+  },
+  {
+    id:"church_tithe", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"La dîme de cette année sera exceptionnelle, Sire. Puis-je en reverser une part à l'Église ?",
+    left: { label:"Non",         effects:{church:-10,treasury:+10}, feedback:"L'évêque soupire, noblement." },
+    right:{ label:"Oui",        effects:{church:+15,treasury:-8}, feedback:"L'Église prie pour vous. Sincèrement cette fois." }
+  },
+  {
+    id:"royal_hunt", character:"Seigneur Montbrac", role:"Noble de province", portrait:"noble",
+    text:"La grande chasse royale annuelle ! Inviterez-vous la noblesse cette année ?",
+    left: { label:"Seul",        effects:{army:-5,people:+5}, feedback:"Vous rentrez avec un lapin. Majestueusement." },
+    right:{ label:"Inviter",    effects:{army:+10,treasury:-12}, feedback:"La chasse est mémorable. Un noble légèrement blessé. Ce n'est rien." }
+  },
+  {
+    id:"spy_blackmail", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"J'ai en main des preuves compromettantes sur l'évêque. Utiliser ou détruire ?",
+    condition: s => s.reignCount >= 3,
+    left: { label:"Détruire",   effects:{church:+15}, feedback:"La discrétion a ses vertus. Et ses limites." },
+    right:{ label:"Utiliser",  effects:{church:-20,treasury:+15,army:+5}, feedback:"L'évêque coopère. En serrant les dents." }
+  },
+  {
+    id:"wandering_knight", character:"Chevalier Inconnu", role:"Chevalier sans nom", portrait:"crusader",
+    text:"Un chevalier masqué demande à entrer à votre service. Son identité ? Un mystère total.",
+    left: { label:"Refuser",    effects:{army:-5}, feedback:"Il repart. Sa cape disparaît dans la forêt." },
+    right:{ label:"Accepter",  effects:{army:+12}, feedback:"Il est excellent. Et toujours masqué.", flags:["has_mystery_knight"] }
+  },
+  {
+    id:"mystery_knight_reveal", character:"Chevalier Inconnu", role:"Chevalier sans nom", portrait:"crusader",
+    text:"Le chevalier masqué retire son casque. C'est... quelqu'un que vous connaissiez bien.",
+    condition: s => s.flags.has("has_mystery_knight"),
+    unique: true,
+    left: { label:"Pardonner",  effects:{army:+8,people:+10}, feedback:"Le passé reste le passé. Le chevalier vous servira bien." },
+    right:{ label:"Bannir",    effects:{army:-15,people:-5}, feedback:"Il repart, amer. L'armée perd un bon chevalier." }
+  },
+  {
+    id:"astrologer_comet", character:"Maître Étoile", role:"Astrologue royal", portrait:"astrologer",
+    text:"Une comète traverse le ciel, Sire. Signe de grande victoire... ou de catastrophe imminente.",
+    left: { label:"Victoire",   effects:{army:+10,church:-5}, feedback:"Vous préparez la guerre. Les astres vous regardent." },
+    right:{ label:"Catastrophe", effects:{church:+10,people:+5}, feedback:"Vous vous repentez. Les astres semblent satisfaits." }
+  },
+  {
+    id:"scholar_heresy", character:"Maître Parcheminius", role:"Érudit royal", portrait:"astrologer",
+    text:"Mes recherches remettent en cause l'âge de la Terre. L'Église va réagir.",
+    left: { label:"Se taire",   effects:{church:+12,people:-8}, feedback:"La vérité attend. Longtemps si nécessaire." },
+    right:{ label:"Publier",   effects:{church:-22,people:+15}, feedback:"L'Inquisiteur reçoit votre livre le lendemain." }
+  },
+  {
+    id:"general_demotion", character:"Capitaine Feroc", role:"Officier rebelle", portrait:"general",
+    text:"Mon supérieur est incompétent, Sire. Permettez-moi de le remplacer.",
+    left: { label:"Non",        effects:{army:-8}, feedback:"L'incompétence perdure. Confortablement installée." },
+    right:{ label:"Accepter",  effects:{army:+12,treasury:-5}, feedback:"Une promotion. Une rancœur de plus dans les rangs." }
+  },
+  {
+    id:"village_festival", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Le village fête la saint-patron. Votre présence serait... très appréciée.",
+    left: { label:"Trop occupé", effects:{people:-5}, feedback:"Ils fêtent quand même. Sans vous mais à votre santé." },
+    right:{ label:"Y aller",    effects:{people:+15,treasury:-5}, feedback:"Vous mangez de la tarte aux pommes. En roi." }
+  },
+  {
+    id:"prison_escape", character:"Ombre", role:"Espion royal", portrait:"spy",
+    text:"Un prisonnier politique s'est échappé. Il parle. Retrouvons-le vite.",
+    left: { label:"Discret",    effects:{army:-5,church:+5}, feedback:"On le retrouve. Pas assez vite." },
+    right:{ label:"Battue",    effects:{army:+5,treasury:-10,people:-8}, feedback:"La battue est impressionnante. Et intrusive." }
+  },
+  {
+    id:"monastery_fire", character:"Frère Théodore", role:"Prêtre du village", portrait:"monk",
+    text:"Un incendie a ravagé notre scriptorium. Des siècles de manuscrits partis en fumée.",
+    left: { label:"Triste",     effects:{church:-10,people:-5}, feedback:"La perte est immense. Votre indifférence, remarquée." },
+    right:{ label:"Reconstruire", effects:{church:+18,treasury:-16}, feedback:"De nouveaux scribes au travail. Le savoir renaît." }
+  },
+
+  // ── CARTES NARRATIVES SUPPLÉMENTAIRES DU DIABLE ────────
+  {
+    id:"devil_test", character:"L'Étranger", role:"???", portrait:"devil",
+    text:"Je vous ai observé régner, Majesté. Vous êtes... intéressant. Avez-vous peur de moi ?",
+    condition: s => s.flags.has("devil_met") && s.reignCount >= 4,
+    unique: true,
+    left: { label:"Oui",        effects:{church:+10}, feedback:"L'honnêteté vous honore. Lui aussi, visiblement." },
+    right:{ label:"Non",       effects:{treasury:+10,church:-10}, feedback:"Il rit. Un rire qui résonne trop longtemps.", flags:["devil_respected"] }
+  },
+  {
+    id:"devil_gift", character:"Le Diable", role:"Bienfaiteur douteux", portrait:"devil",
+    text:"Un cadeau, Majesté. Pas de conditions. Considérez-le comme un... investissement de ma part.",
+    condition: s => s.flags.has("devil_respected") && !s.flags.has("devil_pact_accepted"),
+    unique: true,
+    left: { label:"Refuser",   effects:{church:+8}, feedback:"Il emporte son cadeau. Et note votre prudence." },
+    right:{ label:"Accepter", effects:{treasury:+30,army:+10}, feedback:"Le cadeau est magnifique. Le prix, lui, reste à définir.", flags:["devil_gift_taken"] }
+  },
+  {
+    id:"devil_price", character:"Le Diable", role:"Créancier patient", portrait:"devil",
+    text:"Pour ce cadeau... je voudrais juste vous voir faire quelque chose de cruel. Une fois.",
+    condition: s => s.flags.has("devil_gift_taken"),
+    unique: true,
+    left: { label:"Jamais",    effects:{church:+20,treasury:-15}, feedback:"Il soupire. Il attendait cette réponse.", flags:["devil_gift_refused_price"] },
+    right:{ label:"D'accord", effects:{people:-25,church:-20}, feedback:"Vous faites quelque chose de terrible. Il applaudit.", flags:["devil_price_paid"] }
+  },
+
+  // ── CARTE BONUS : MORT LÉGÈRE ───────────────────────────
+  {
+    id:"royal_cook", character:"Chef Armand", role:"Cuisinier royal", portrait:"jester",
+    text:"Ma nouvelle recette pourrait tuer un homme de plaisir. Dois-je la servir au banquet ?",
+    left: { label:"Raisonnable", effects:{people:+5}, feedback:"Le banquet est correct. C'est décevant." },
+    right:{ label:"Ose !",      effects:{people:+12,army:+5,treasury:-6}, feedback:"Le banquet est légendaire. Un ambassadeur en larmes de joie." }
+  },
+  {
+    id:"tax_revolt", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Le peuple ne paiera plus les impôts, Sire. Pas tant qu'ils seront aussi injustes.",
+    left: { label:"Réprimer",  effects:{people:-20,army:+10,treasury:+8}, feedback:"La révolte est écrasée. La cause, pas." },
+    right:{ label:"Négocier",  effects:{people:+10,treasury:-15,army:-5}, feedback:"Un compromis difficile mais possible." }
+  },
+  {
+    id:"church_indulgences", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
+    text:"La vente d'indulgences remplirait nos deux caisses. Un arrangement... théologique.",
+    left: { label:"Non",        effects:{church:+8,people:+5}, feedback:"La vertu est maintenue. Les coffres moins." },
+    right:{ label:"Oui",       effects:{church:-8,treasury:+18,people:-8}, feedback:"L'or coule. Les âmes aussi, paraît-il." }
+  },
+  {
+    id:"fisherman_rights", character:"Aldric", role:"Représentant du peuple", portrait:"peasant",
+    text:"Les nobles privatisent les rivières. Les pêcheurs n'ont plus le droit de pêcher chez eux.",
+    left: { label:"Nobles",     effects:{army:+8,people:-15}, feedback:"Les rivières restent nobles. Les pêcheurs, non." },
+    right:{ label:"Pêcheurs",  effects:{people:+12,army:-10,treasury:-5}, feedback:"Les rivières chantent. Les nobles grognent." }
+  },
+  {
+    id:"astrologer_planet", character:"Maître Étoile", role:"Astrologue royal", portrait:"astrologer",
+    text:"Saturne est en rétrogradation, Sire. Vos décisions des sept prochains jours seront... inversées.",
+    left: { label:"Bêtises",   effects:{church:+5,people:+5}, feedback:"La semaine se passe normalement. Selon vous." },
+    right:{ label:"Croire",   effects:{army:-8,people:+8}, feedback:"Vous décidez à l'envers. Curieusement, ça marche." }
+  }
+];
+
+/* ══════════════════════════════════════════════════════════
+   CHALLENGES
+══════════════════════════════════════════════════════════ */
+const CHALLENGES = [
+  "Régnez plus de 10 ans sans vider le trésor",
+  "Survivez à une visite du Diable",
+  "Ne refusez aucune demande militaire ce règne",
+  "Gardez le peuple heureux pendant 8 ans",
+  "Maintenez l'Église favorable tout votre règne",
+  "Régnez plus de 15 ans",
+  "Ne jamais lever d'impôts supplémentaires",
+  "Évitez toute guerre ce règne",
+  "Conservez toutes vos jauges entre 20 et 80%",
+  "Trouvez le grimoire du Diable",
+  "Régnez 20 ans sans jamais excommunier personne",
+  "Satisfaites trois nobles d'affilée",
+  "Financez l'alchimiste jusqu'au bout",
+  "Accueillez un chevalier mystérieux",
+  "Ne dépensez rien pendant 5 ans consécutifs",
+  "Survivez à une révolte paysanne",
+  "Construisez une cathédrale ce règne",
+  "Faites alliance avec un roi étranger",
+  "Gardez l'armée au-dessus de 60 pendant 10 ans",
+  "Ne brûlez aucune sorcière ce règne",
+  "Finissez un règne avec le peuple à plus de 70",
+  "Résistez au pacte du Diable trois fois",
+  "Régnez avec le trésor toujours au-dessus de 40",
+  "Recrutez un croisé à votre service",
+  "Survivez à une épidémie sans aide extérieure"
+];
+
+/* ══════════════════════════════════════════════════════════
+   MONARCH NAME GENERATOR
+══════════════════════════════════════════════════════════ */
+const FIRST_NAMES = ["Édouard","Henri","Louis","Charles","Renaud","Bertrand","Gilles","Aldebert","Théodore","Matthieu","Simon","Gautier","Arnaud","Raoul","Hugues","Godefroy","Thibaut","Baudouin","Foulques","Josselin","Girard","Amaury","Eudes","Guichard","Lambert","Vivien","Aubert","Florent","Gauthier","Raimond","Clovis","Dagobert","Pépin","Sigismond","Albéric"];
+const EPITHETS = ["le Pieux","le Sage","le Cruel","le Bienveillant","l'Intrépide","le Faible","le Magnifique","le Terrible","l'Oublié","le Prudent","le Fol","le Maudit","l'Éternel","le Bref","le Fort","le Chauve","le Boiteux","l'Avare","le Généreux","le Sombre","l'Impie","le Vaillant","le Lâche","l'Insensé","le Juste","le Perfide","l'Obscur","le Belliqueux","le Dévot","le Cupide"];
+const PLACES = ["Malroi","Valdombre","Pierrefeu","Hautecombe","Valbrun","Ferrocourt","Blanchefleur","Noirmont","Valclair","Terrebonne","Montaigu","Boisforet","Rougerive","Crêtebrune","Pontneuf","Sangremont","Hautefaille","Clairvaux","Malgré-Tout","Beauséjour"];
+
+function genMonarch() {
+  return {
+    name: FIRST_NAMES[Math.floor(Math.random()*FIRST_NAMES.length)],
+    epithet: EPITHETS[Math.floor(Math.random()*EPITHETS.length)],
+    place: PLACES[Math.floor(Math.random()*PLACES.length)]
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   DEATH CAUSES
+══════════════════════════════════════════════════════════ */
+const DEATH_CAUSES = {
+  church_empty:  [
+    "Excommunié par l'Église, brûlé sur la place publique.",
+    "Le clergé vous a déclaré hérétique. L'Inquisition ne plaisante pas.",
+    "Abandonné de Dieu et des hommes, vous errez jusqu'à la folie.",
+    "L'archevêque prêche contre vous. Le peuple écoute. L'armée aussi.",
+    "Interdit de sacrement, vous mourez sans absolution, seul dans votre lit froid.",
+    "Les moines ont rejoint vos ennemis. Dieu, apparemment, aussi."
+  ],
+  church_full:   [
+    "L'Église gouverne à votre place. Vous êtes retrouvé mort dans votre chapelle.",
+    "Trop de dévotion tue l'homme. Vous mourez en priant.",
+    "La théocratie est instaurée. Votre couronne appartient désormais à l'évêque.",
+    "L'évêque juge que vous êtes un obstacle à la gloire divine. Il agit en conséquence.",
+    "Trop pieux pour être roi — l'Église vous enferme dans un monastère. À vie.",
+    "Vous financez un pèlerinage. Vous ne revenez pas. Personne ne cherche vraiment."
+  ],
+  people_empty:  [
+    "Le peuple s'est soulevé. Vous avez été lynché sur le marché.",
+    "La révolution arrive. Votre tête tombe la première.",
+    "Abandonné de tous, vous mourez seul et oublié.",
+    "La foule envahit le palais. Les gardes regardent de l'autre côté.",
+    "Vos propres domestiques vous ont dénoncé. Le reste a suivi.",
+    "Une émeute dégénère. Le palais brûle. Vous avec."
+  ],
+  people_full:   [
+    "La popularité tourne à l'hystérie. La foule vous écrase dans son enthousiasme.",
+    "Adulé comme un dieu, vous êtes sacrifié comme tel lors d'une fête populaire.",
+    "L'excès d'amour du peuple vous étouffe, littéralement.",
+    "On vous réclame partout à la fois. L'épuisement royal est mortel.",
+    "Le peuple veut vous toucher pour vous porter chance. Collectivement. Fatalement.",
+    "Idolâtré à l'excès, votre effigie remplace votre personne. Personne ne remarque votre absence."
+  ],
+  army_empty:    [
+    "L'armée a fait un coup d'état. Vous avez été décapité à l'aube.",
+    "Vos généraux gouvernent. Votre corps sert d'exemple aux soldats.",
+    "Sans armée, vos ennemis vous ont trouvé sans défense.",
+    "Les mercenaires ont changé de camp cette nuit. La nuit a été courte.",
+    "Votre château est pris sans résistance. Il n'y avait plus personne pour résister.",
+    "Le capitaine de la garde a ouvert les portes lui-même. Par principe."
+  ],
+  army_full:     [
+    "Vos généraux ont pris le pouvoir. Ils n'avaient plus besoin de vous.",
+    "L'armée trop puissante fait sa propre loi. Vous en êtes la première victime.",
+    "Militarisé à l'excès, le royaume devient une caserne. Vous, une gêne.",
+    "Le Général a décidé que le royaume lui appartenait. Vous n'étiez pas d'accord. Brièvement.",
+    "L'armée rentre d'une campagne victorieuse. Elle a décidé de conquérir la suivante. Votre trône.",
+    "Trop de soldats, pas assez de guerres — ils en ont trouvé une. Vous."
+  ],
+  treasury_empty:[
+    "Banqueroute totale. Vos créanciers ont réglé la dette à leur façon.",
+    "Vous mourez de faim dans un palais vide. L'ironie est cruelle.",
+    "Les mercenaires impayés ont présenté leur facture. En sang.",
+    "Même vos gardes sont partis. Faute de salaire. La porte était ouverte.",
+    "Siméon le Prêteur a réclamé ses intérêts. Votre couronne en faisait partie.",
+    "Les nobles ont arrêté de prêter. Le royaume s'effondre dans un silence de dettes."
+  ],
+  treasury_full: [
+    "Votre richesse obscène a attiré assassins et envieux. Un empoisonnement discret.",
+    "Trop d'or corrompt tout. Même votre garde personnelle a succombé à la tentation.",
+    "L'avarice s'est retournée contre vous. Vos proches ont agi les premiers.",
+    "Des mercenaires étrangers ont entendu parler de vos coffres. Ils venaient les inspecter.",
+    "La jalousie des royaumes voisins atteint un point de rupture. Votre royaume est envahi.",
+    "Votre propre chancelier vous a vendu à l'ennemi. Pour un prix très correct, d'ailleurs."
+  ]
+};
+
+/* ══════════════════════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════════════════════ */
+class GameState {
+  constructor() { this.load(); }
+
+  fresh() {
+    this.resources = { church:50, people:50, army:50, treasury:50 };
+    this.year = 1;
+    this.monarch = genMonarch();
+    this.currentCard = null;
+  }
+
+  load() {
+    try {
+      const raw = localStorage.getItem('reigns_v1');
+      const saved = raw ? JSON.parse(raw) : {};
+      this.reignCount  = saved.reignCount  || 0;
+      this.totalYears  = saved.totalYears  || 0;
+      this.flags       = new Set(saved.flags || []);
+      this.pendingCards= saved.pendingCards || [];
+    } catch(e) {
+      this.reignCount=0; this.totalYears=0;
+      this.flags=new Set(); this.pendingCards=[];
+    }
+    this.fresh();
+  }
+
+  save() {
+    localStorage.setItem('reigns_v1', JSON.stringify({
+      reignCount:  this.reignCount,
+      totalYears:  this.totalYears,
+      flags:       [...this.flags],
+      pendingCards: this.pendingCards
+    }));
+  }
+
+  applyEffects(effects, extraFlags) {
+    for(const [k,v] of Object.entries(effects||{})) {
+      if(this.resources[k] !== undefined) {
+        this.resources[k] = Math.max(0, Math.min(100, this.resources[k]+v));
+      }
+    }
+    for(const f of (extraFlags||[])) this.flags.add(f);
+  }
+
+  checkDeath() {
+    for(const [key,val] of Object.entries(this.resources)) {
+      if(val <= 0)   return { dead:true, cause: this._pickCause(key+'_empty') };
+      if(val >= 100) return { dead:true, cause: this._pickCause(key+'_full')  };
+    }
+    return { dead:false };
+  }
+
+  _pickCause(key) {
+    const arr = DEATH_CAUSES[key];
+    return arr[Math.floor(Math.random()*arr.length)];
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CARD DECK
+══════════════════════════════════════════════════════════ */
+class CardDeck {
+  constructor() {
+    this.recent = [];
+    this.maxRecent = 5;
+  }
+
+  draw(state) {
+    // 1. Priority queue
+    if(state.pendingCards.length > 0) {
+      const pid = state.pendingCards.shift();
+      const found = CARDS.find(c=>c.id===pid);
+      if(found) return found;
+    }
+
+    // 2. Filter available
+    const available = CARDS.filter(card => {
+      if(card.condition && !card.condition(state)) return false;
+      if(card.unique && state.flags.has('seen_'+card.id)) return false;
+      if(this.recent.includes(card.id)) return false;
+      return true;
+    });
+
+    if(available.length === 0) {
+      // fallback: remove recent restriction
+      const fallback = CARDS.filter(c => !c.condition || c.condition(state));
+      return fallback[Math.floor(Math.random()*fallback.length)] || CARDS[0];
+    }
+
+    // 3. Weighted: devil cards x3
+    const weighted = available.flatMap(c =>
+      c.portrait==='devil' ? [c,c,c] : [c]
+    );
+
+    const picked = weighted[Math.floor(Math.random()*weighted.length)];
+
+    // 4. Anti-repeat
+    this.recent.push(picked.id);
+    if(this.recent.length > this.maxRecent) this.recent.shift();
+
+    return picked;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   SCREEN MANAGER
+══════════════════════════════════════════════════════════ */
+const Screens = {
+  show(name) {
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const el = document.getElementById('screen-'+name);
+    if(el) {
+      // Force reflow for death pulse animation
+      if(name==='death') { el.classList.remove('active'); void el.offsetWidth; }
+      el.classList.add('active');
+    }
+  }
+};
+
+/* ══════════════════════════════════════════════════════════
+   RESOURCES RENDERER
+══════════════════════════════════════════════════════════ */
+class ResourcesRenderer {
+  constructor() {
+    this.keys = ['church','people','army','treasury'];
+  }
+
+  render(resources, preview, ratio) {
+    for(const k of this.keys) {
+      const bar = document.getElementById('bar-'+k);
+      const icon = document.getElementById('icon-'+k);
+      const arrow = document.getElementById('arrow-'+k);
+      const val = resources[k];
+
+      bar.style.width = val+'%';
+
+      // Warning
+      if(val <= 15 || val >= 85) icon.classList.add('warning');
+      else icon.classList.remove('warning');
+
+      // Preview
+      if(preview && preview[k] !== undefined && ratio > 0.15) {
+        const delta = preview[k];
+        arrow.textContent = delta > 0 ? '↑' : '↓';
+        arrow.style.color = delta > 0 ? '#6bffb0' : '#ff6b6b';
+        arrow.style.opacity = Math.min(ratio, 1);
+        arrow.classList.add('show');
+      } else {
+        arrow.classList.remove('show');
+        arrow.style.opacity = 0;
+      }
+    }
+  }
+
+  clearPreview() {
+    for(const k of this.keys) {
+      document.getElementById('arrow-'+k).classList.remove('show');
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CARD RENDERER
+══════════════════════════════════════════════════════════ */
+class CardRenderer {
+  constructor() {
+    this.el = document.getElementById('card');
+  }
+
+  render(card) {
+    document.getElementById('card-portrait').innerHTML = PORTRAITS[card.portrait] || PORTRAITS.peasant;
+    document.getElementById('card-name').textContent = card.character;
+    document.getElementById('card-role').textContent = card.role;
+    document.getElementById('card-text').textContent = card.text;
+
+    // Update swipe labels
+    document.getElementById('label-left').textContent = card.left.label || 'NON';
+    document.getElementById('label-right').textContent = card.right.label || 'OUI';
+  }
+
+  animateIn() {
+    this.el.classList.remove('card-entering');
+    void this.el.offsetWidth; // reflow
+    this.el.classList.add('card-entering');
+    this.el.style.transition = 'none';
+    this.el.style.transform = '';
+    this.el.style.opacity = '';
+  }
+
+  animateOut(dir, cb) {
+    const tx = dir === 'right' ? '150vw' : '-150vw';
+    const rot = dir === 'right' ? '30deg' : '-30deg';
+    this.el.style.transition = 'transform 0.4s cubic-bezier(0.55,0,1,0.45), opacity 0.4s ease';
+    this.el.style.transform = `translateX(${tx}) rotate(${rot})`;
+    this.el.style.opacity = '0';
+    setTimeout(cb, 380);
+  }
+
+  resetPosition() {
+    this.el.style.transition = 'transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s';
+    this.el.style.transform = '';
+    this.el.style.opacity = '';
+  }
+
+  setDrag(dx) {
+    const ratio = dx / (window.innerWidth * 0.30);
+    const tilt  = Math.max(-25, Math.min(25, ratio * 25));
+    this.el.style.transition = 'none';
+    this.el.style.transform  = `translateX(${dx}px) rotate(${tilt}deg)`;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   DRAG CONTROLLER
+══════════════════════════════════════════════════════════ */
+class DragController {
+  constructor(onSwipe, onMove, onReset) {
+    this.onSwipe = onSwipe;
+    this.onMove  = onMove;
+    this.onReset = onReset;
+    this.dragging = false;
+    this.startX = 0;
+    this.threshold = () => window.innerWidth * 0.28;
+
+    const card = document.getElementById('card');
+    card.addEventListener('mousedown',  e => this._start(e.clientX));
+    card.addEventListener('touchstart', e => this._start(e.touches[0].clientX), {passive:true});
+    document.addEventListener('mousemove',  e => this._move(e.clientX));
+    document.addEventListener('touchmove',  e => this._move(e.touches[0].clientX), {passive:true});
+    document.addEventListener('mouseup',   () => this._end());
+    document.addEventListener('touchend',  () => this._end());
+  }
+
+  _start(x) { this.dragging=true; this.startX=x; }
+
+  _move(x) {
+    if(!this.dragging) return;
+    const dx = x - this.startX;
+    const ratio = dx / this.threshold();
+    this.onMove(dx, Math.abs(ratio), dx > 0 ? 'right' : 'left');
+  }
+
+  _end() {
+    if(!this.dragging) return;
+    this.dragging = false;
+    // Will be resolved by last move delta stored externally
+    this.onReset();
+  }
+
+  enable()  { this.dragging = false; this._enabled = true; }
+  disable() { this._enabled = false; }
+}
+
+/* ══════════════════════════════════════════════════════════
+   FEEDBACK
+══════════════════════════════════════════════════════════ */
+function showFeedback(text) {
+  const el = document.getElementById('feedback');
+  el.textContent = text;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2000);
+}
+
+/* ══════════════════════════════════════════════════════════
+   CHALLENGE BANNER
+══════════════════════════════════════════════════════════ */
+function showChallenge(text) {
+  const banner = document.getElementById('challenge-banner');
+  document.getElementById('challenge-text').textContent = text;
+  banner.classList.add('show');
+  setTimeout(()=>banner.classList.remove('show'), 3500);
+}
+
+/* ══════════════════════════════════════════════════════════
+   GAME CONTROLLER
+══════════════════════════════════════════════════════════ */
+class GameController {
+  constructor() {
+    this.state    = new GameState();
+    this.deck     = new CardDeck();
+    this.cardRend = new CardRenderer();
+    this.resRend  = new ResourcesRenderer();
+    this.locked   = false;
+    this.lastDx   = 0;
+    this.lastDir  = 'right';
+
+    this.drag = new DragController(
+      (dir) => this._resolveSwipe(dir),
+      (dx, ratio, dir) => {
+        if(this.locked) return;
+        this.lastDx  = dx;
+        this.lastDir = dir;
+        this.cardRend.setDrag(dx);
+        // Label opacity
+        const labL = document.getElementById('label-left');
+        const labR = document.getElementById('label-right');
+        labL.style.opacity = dir==='left'  ? Math.min(ratio,1) : 0;
+        labR.style.opacity = dir==='right' ? Math.min(ratio,1) : 0;
+        // Preview
+        const card = this.state.currentCard;
+        if(card) {
+          const effects = card[dir].effects;
+          this.resRend.render(this.state.resources, effects, ratio);
+        }
+      },
+      () => {
+        if(this.locked) return;
+        const threshold = window.innerWidth * 0.28;
+        if(Math.abs(this.lastDx) >= threshold) {
+          this._resolveSwipe(this.lastDir);
+        } else {
+          this.cardRend.resetPosition();
+          document.getElementById('label-left').style.opacity = 0;
+          document.getElementById('label-right').style.opacity = 0;
+          this.resRend.render(this.state.resources, null, 0);
+          this.resRend.clearPreview();
+        }
+      }
+    );
+  }
+
+  start() {
+    this.state.reignCount++;
+    this.state.fresh();
+    this._updateMonarchInfo();
+    this._updateYear();
+    this.resRend.render(this.state.resources, null, 0);
+
+    // Show challenge
+    const challenge = CHALLENGES[Math.floor(Math.random()*CHALLENGES.length)];
+    setTimeout(()=>showChallenge(challenge), 800);
+
+    this._drawNext();
+    Screens.show('game');
+  }
+
+  _drawNext() {
+    this.locked = false;
+    const card = this.deck.draw(this.state);
+    this.state.currentCard = card;
+
+    // Mark unique cards as seen
+    if(card.unique) this.state.flags.add('seen_'+card.id);
+
+    this.cardRend.render(card);
+    this.cardRend.animateIn();
+    this.resRend.render(this.state.resources, null, 0);
+  }
+
+  _resolveSwipe(dir) {
+    if(this.locked) return;
+    this.locked = true;
+
+    const card = this.state.currentCard;
+    if(!card) return;
+
+    const choice = card[dir];
+
+    // Apply effects
+    this.state.applyEffects(choice.effects, choice.flags);
+
+    // Handle special flag from spy_report
+    if(card.id === 'spy_report' && dir === 'right') {
+      this.state.flags.add('general_killed');
+      this.state.pendingCards.push('general_ghost');
+    }
+    if(card.id === 'monk_donation' && dir === 'right') {
+      this.state.flags.add('monk_funded');
+    }
+    // New chained cards
+    if(card.id === 'alchemist_gold' && dir === 'right') {
+      this.state.pendingCards.push('alchemist_result');
+    }
+    if(card.id === 'inn_keeper' && dir === 'right') {
+      this.state.flags.add('inn_spy_active');
+    }
+    if(card.id === 'noble_conspiracy' && dir === 'right') {
+      this.state.flags.add('purged_nobles');
+    }
+    if(card.id === 'wandering_knight' && dir === 'right') {
+      this.state.flags.add('has_mystery_knight');
+    }
+
+    // Reset labels
+    document.getElementById('label-left').style.opacity = 0;
+    document.getElementById('label-right').style.opacity = 0;
+
+    // Animate card out
+    this.cardRend.animateOut(dir, () => {
+      // Feedback
+      if(choice.feedback) showFeedback(choice.feedback);
+
+      // Check victory
+      if(choice.triggersVictory) { this._triggerVictory(); return; }
+
+      // Check death
+      const death = this.state.checkDeath();
+      if(death.dead) {
+        this._triggerDeath(death.cause);
+        return;
+      }
+
+      // Advance year
+      this.state.year++;
+      this._updateYear();
+
+      // Unlock chained card
+      if(choice.unlocks) {
+        this.state.pendingCards.push(choice.unlocks);
+      }
+
+      this.state.save();
+      this._drawNext();
+    });
+  }
+
+  _updateYear() {
+    document.getElementById('year-num').textContent = this.state.year;
+  }
+
+  _updateMonarchInfo() {
+    const m = this.state.monarch;
+    document.getElementById('monarch-info').textContent =
+      `${m.name} ${m.epithet} · Roi de ${m.place} · Règne n°${this.state.reignCount}`;
+  }
+
+  _triggerDeath(cause) {
+    this.state.totalYears += this.state.year;
+    this.state.save();
+
+    const m = this.state.monarch;
+    document.getElementById('death-name').textContent = `${m.name} ${m.epithet}`;
+    document.getElementById('death-years').textContent =
+      `Roi de ${m.place} pendant ${this.state.year} an${this.state.year>1?'s':''}`;
+    document.getElementById('death-cause').textContent = cause;
+
+    setTimeout(()=> Screens.show('death'), 200);
+  }
+
+  _triggerVictory() {
+    this.state.totalYears += this.state.year;
+    this.state.save();
+    Screens.show('victory');
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════ */
+let game;
+
+document.addEventListener('DOMContentLoaded', () => {
+  game = new GameController();
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    game.start();
+  });
+
+  document.getElementById('btn-continue').addEventListener('click', () => {
+    game.start();
+  });
+
+  document.getElementById('btn-victory-restart').addEventListener('click', () => {
+    // Full reset
+    localStorage.removeItem('reigns_v1');
+    game = new GameController();
+    game.start();
+  });
+
+  // Also allow clicking anywhere on title to start
+  document.getElementById('screen-title').addEventListener('click', () => {
+    game.start();
+  });
+});
+</script>
+</body>
+</html>
