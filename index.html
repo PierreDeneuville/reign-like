@@ -202,7 +202,7 @@ body::before {
 /* Swipe labels */
 .swipe-label {
   position: absolute;
-  top: 50%; transform: translateY(-50%);
+  top: 50%;
   font-family: 'Cinzel', serif;
   font-size: clamp(0.9rem, 3vw, 1.1rem);
   font-weight: 600;
@@ -210,22 +210,24 @@ body::before {
   opacity: 0;
   transition: opacity 0.1s;
   pointer-events: none;
-  z-index: 5;
+  z-index: 30;
   text-shadow: 0 2px 8px rgba(0,0,0,0.9);
 }
 .swipe-label-left {
   left: 8px; color: #ff6b6b;
-  border: 1px solid rgba(255,107,107,0.4);
-  background: rgba(107,17,17,0.5);
+  border: 1px solid rgba(255,107,107,0.5);
+  background: rgba(90,10,10,0.88);
   padding: 6px 12px; border-radius: 4px;
-  transform: translateY(-50%) rotate(-5deg);
+  transform: translateY(-50%) rotate(-4deg);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.7);
 }
 .swipe-label-right {
   right: 8px; color: #6bffb0;
-  border: 1px solid rgba(107,255,176,0.4);
-  background: rgba(5,100,60,0.5);
+  border: 1px solid rgba(107,255,176,0.5);
+  background: rgba(5,70,38,0.88);
   padding: 6px 12px; border-radius: 4px;
-  transform: translateY(-50%) rotate(5deg);
+  transform: translateY(-50%) rotate(4deg);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.7);
 }
 
 /* ── THE CARD ──────────────────────────────────────────────── */
@@ -241,9 +243,9 @@ body::before {
     inset 0 0 60px rgba(180,140,80,0.2);
   cursor: grab;
   position: relative;
-  transform-origin: bottom center;
+  transform-origin: top center;
   will-change: transform;
-  z-index: 10;
+  z-index: 15;
 }
 #card:active { cursor: grabbing; }
 #card::before {
@@ -315,19 +317,22 @@ body::before {
 
 /* ── FEEDBACK TEXT ─────────────────────────────────────────── */
 #feedback {
-  height: 32px;
+  min-height: 38px;
   display: flex; align-items: center; justify-content: center;
   font-family: 'Crimson Text', serif;
-  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  font-size: clamp(1rem, 3.2vw, 1.15rem);
   font-style: italic;
-  color: var(--parchment-d);
+  font-weight: 600;
+  color: var(--parchment);
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity 0.35s ease;
   flex-shrink: 0;
   text-align: center;
-  padding: 0 16px;
+  padding: 2px 20px;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 20px rgba(184,134,11,0.25);
+  letter-spacing: 0.02em;
 }
-#feedback.show { opacity: 0.75; }
+#feedback.show { opacity: 0.92; }
 
 /* ── MONARCH INFO ──────────────────────────────────────────── */
 #monarch-info {
@@ -2105,7 +2110,7 @@ class CardRenderer {
 
   setDrag(dx) {
     const ratio = dx / (window.innerWidth * 0.30);
-    const tilt  = Math.max(-25, Math.min(25, ratio * 25));
+    const tilt  = Math.max(-18, Math.min(18, ratio * 18));
     this.el.style.transition = 'none';
     this.el.style.transform  = `translateX(${dx}px) rotate(${tilt}deg)`;
   }
