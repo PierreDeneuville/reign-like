@@ -449,6 +449,95 @@ body::before {
   font-style: italic;
 }
 
+/* ── CHALLENGE COMPLETE TOAST ──────────────────────────────── */
+#challenge-complete {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  background: linear-gradient(135deg, rgba(20,14,4,0.97), rgba(30,20,5,0.97));
+  border: 1px solid rgba(184,134,11,0.5);
+  border-radius: 6px;
+  padding: 10px 20px;
+  z-index: 40;
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 0 0 1px rgba(184,134,11,0.2);
+  white-space: nowrap;
+}
+#challenge-complete.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.challenge-complete-icon { font-size: 1.1rem; margin-right: 6px; }
+.challenge-complete-text {
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  color: var(--gold-light);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* ── INTRO SCREEN ──────────────────────────────────────────── */
+#screen-intro {
+  background: linear-gradient(180deg, #0D0501 0%, #1A0A03 50%, #0D0501 100%);
+  gap: 0.8rem;
+}
+.intro-year {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(0.65rem, 2vw, 0.8rem);
+  color: var(--gold);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s ease both;
+}
+.intro-divider {
+  width: 160px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0; animation: fadeUp 0.5s 0.5s ease both;
+}
+.intro-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  font-weight: 900;
+  color: var(--parchment);
+  text-align: center;
+  padding: 0 20px;
+  text-shadow: 0 0 40px rgba(184,134,11,0.3), 0 4px 0 rgba(0,0,0,0.8);
+  opacity: 0; animation: fadeUp 0.6s 0.4s ease both;
+}
+.intro-title {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(1rem, 3.5vw, 1.3rem);
+  color: var(--parchment-d);
+  font-style: italic;
+  letter-spacing: 0.08em;
+  opacity: 0; animation: fadeUp 0.6s 0.6s ease both;
+}
+.intro-challenge-wrap {
+  margin-top: 1rem;
+  padding: 12px 24px;
+  border: 1px solid rgba(184,134,11,0.2);
+  border-radius: 4px;
+  background: rgba(0,0,0,0.3);
+  text-align: center;
+  opacity: 0; animation: fadeUp 0.6s 0.9s ease both;
+}
+.intro-challenge-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.55rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.intro-challenge-desc {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.9rem, 2.8vw, 1rem);
+  color: var(--parchment);
+  font-style: italic;
+}
+
 /* ── VICTORY SCREEN ────────────────────────────────────────── */
 #screen-victory {
   background: radial-gradient(ellipse at center, #0A0800 0%, #050400 100%);
@@ -651,6 +740,26 @@ body::before {
 <div id="challenge-banner">
   <div class="challenge-label">✦ Défi royal ✦</div>
   <div class="challenge-text" id="challenge-text">—</div>
+</div>
+
+<!-- Challenge complete toast -->
+<div id="challenge-complete">
+  <span class="challenge-complete-icon">♛</span>
+  <span class="challenge-complete-text">Défi accompli !</span>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  INTRO SCREEN                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div id="screen-intro" class="screen">
+  <div class="intro-year" id="intro-year">AN DE GRÂCE —</div>
+  <div class="intro-divider"></div>
+  <div class="intro-name" id="intro-name">—</div>
+  <div class="intro-title" id="intro-title">Roi de —</div>
+  <div class="intro-challenge-wrap">
+    <div class="intro-challenge-label">✦ Votre défi ✦</div>
+    <div class="intro-challenge-desc" id="intro-challenge-desc">—</div>
+  </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -958,7 +1067,7 @@ const CARDS = [
     id:"monk_donation", character:"Frère Matthieu", role:"Moine mendiant", portrait:"monk",
     text:"Monseigneur, notre abbaye tombe en ruine. Un don royal serait béni des cieux.",
     left: { label:"Refuser",  effects:{church:-12}, feedback:"Le frère repart, amer." },
-    right:{ label:"Financer", effects:{church:+18,treasury:-15}, feedback:"Dieu vous remercie. Votre banquier, moins." }
+    right:{ label:"Financer", effects:{church:+18,treasury:-15}, feedback:"Dieu vous remercie. Votre banquier, moins.", flags:["monk_funded"] }
   },
   {
     id:"general_campaign", character:"Général Vautour", role:"Chef de l'armée", portrait:"general",
@@ -982,13 +1091,13 @@ const CARDS = [
     id:"witch_trial", character:"L'Inquisiteur", role:"Bras armé de l'Église", portrait:"inquisitor",
     text:"Sire, une sorcière a été trouvée au village. Ordonnez son bûcher.",
     left: { label:"Innocenter", effects:{church:-20,people:+10}, feedback:"L'Inquisiteur part, furieux." },
-    right:{ label:"Brûler",    effects:{church:+15,people:-15}, feedback:"Les flammes illuminent la nuit." }
+    right:{ label:"Brûler",    effects:{church:+15,people:-15}, feedback:"Les flammes illuminent la nuit.", flags:["witch_burned"] }
   },
   {
     id:"plague", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
     text:"Une épidémie se répand, Sire. Je peux endiguer le fléau, mais cela coûtera cher.",
     left: { label:"Économiser", effects:{people:-25,treasury:+5}, feedback:"Le peuple souffre. Vous économisez." },
-    right:{ label:"Soigner",   effects:{people:+20,treasury:-20}, feedback:"La peste recule." }
+    right:{ label:"Soigner",   effects:{people:+20,treasury:-20}, feedback:"La peste recule.", flags:["plague_cured"] }
   },
   {
     id:"tournament", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
@@ -1000,7 +1109,7 @@ const CARDS = [
     id:"spy_report", character:"Ombre", role:"Espion royal", portrait:"spy",
     text:"Sire... votre Général mijote quelque chose. Dois-je... le faire disparaître ?",
     left: { label:"Laisser",    effects:{army:+5}, feedback:"Vous jouez avec le feu." },
-    right:{ label:"Éliminer",  effects:{army:-20,treasury:-5}, feedback:"Le problème disparaît. Pour l'instant.", unlocks:"general_ghost" }
+    right:{ label:"Éliminer",  effects:{army:-20,treasury:-5}, feedback:"Le problème disparaît. Pour l'instant.", flags:["general_killed"], unlocks:"general_ghost" }
   },
   {
     id:"bishop_ambition", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
@@ -1177,13 +1286,13 @@ const CARDS = [
     id:"plague_2", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
     text:"Une nouvelle épidémie menace les quartiers est. Mesures préventives ou traitement curatif ?",
     left: { label:"Prévention", effects:{people:+8,treasury:-15}, feedback:"Sage précaution." },
-    right:{ label:"Curatif",   effects:{people:-10,treasury:-20}, feedback:"Trop tard pour certains." }
+    right:{ label:"Curatif",   effects:{people:-10,treasury:-20}, feedback:"Trop tard pour certains.", flags:["plague_cured_twice"] }
   },
   {
     id:"cathedral", character:"Évêque Corneille", role:"Évêque ambitieux", portrait:"bishop",
     text:"Construisons une cathédrale digne de votre règne ! Elle durera des siècles.",
     left: { label:"Plus tard",  effects:{church:-10}, feedback:"Le chantier attend." },
-    right:{ label:"Construire", effects:{church:+25,treasury:-30,people:+10}, feedback:"Les pierres montent vers le ciel." }
+    right:{ label:"Construire", effects:{church:+25,treasury:-30,people:+10}, feedback:"Les pierres montent vers le ciel.", flags:["cathedral_built"] }
   },
   {
     id:"army_revolt", character:"Capitaine Feroc", role:"Officier rebelle", portrait:"general",
@@ -1195,7 +1304,7 @@ const CARDS = [
     id:"royal_marriage", character:"L'Ambassadeur", role:"Diplomate étranger", portrait:"merchant",
     text:"Le roi voisin offre sa fille en mariage. Alliance, paix... et une dot conséquente.",
     left: { label:"Refuser",   effects:{army:-10,people:+5}, feedback:"L'ambassadeur repart insulté." },
-    right:{ label:"Accepter", effects:{army:+15,treasury:+20,church:+5}, feedback:"Les cloches sonnent. La paix, peut-être." }
+    right:{ label:"Accepter", effects:{army:+15,treasury:+20,church:+5}, feedback:"Les cloches sonnent. La paix, peut-être.", flags:["royal_alliance"] }
   },
   {
     id:"jester_secret2", character:"Bouffon Pippo", role:"Bouffon de la cour", portrait:"jester",
@@ -1247,7 +1356,7 @@ const CARDS = [
     id:"widow_land", character:"Margot la Veuve", role:"Paysanne courageuse", portrait:"peasant_woman",
     text:"Mon mari est mort à la guerre. Mes enfants ont faim. Peut-on me rendre ses terres ?",
     left: { label:"Refuser",   effects:{people:-15,church:-8}, feedback:"Elle repart les yeux secs. Ils brûleront longtemps." },
-    right:{ label:"Accorder", effects:{people:+15,treasury:-8}, feedback:"Elle vous bénit. C'est peut-être sincère." }
+    right:{ label:"Accorder", effects:{people:+15,treasury:-8}, feedback:"Elle vous bénit. C'est peut-être sincère.", flags:["widow_helped"] }
   },
   {
     id:"midwife_herb", character:"Gersende la Sage", role:"Sage-femme du village", portrait:"peasant_woman",
@@ -1818,6 +1927,81 @@ const CHALLENGES = [
 ];
 
 /* ══════════════════════════════════════════════════════════
+   CHALLENGE DEFINITIONS (with verifiable conditions)
+══════════════════════════════════════════════════════════ */
+const CHALLENGE_DEFS = [
+  { text: "Régnez plus de 10 ans",
+    condition: s => s.year > 10 },
+  { text: "Régnez plus de 15 ans",
+    condition: s => s.year > 15 },
+  { text: "Survivez à une visite du Diable",
+    condition: s => s.flags.has('devil_met') },
+  { text: "Gardez l'Église favorable (jauge > 50%) pendant tout votre règne",
+    condition: s => s.resources.church > 50 && s.year >= 5 },
+  { text: "Maintenez le peuple heureux (jauge > 50%) pendant tout votre règne",
+    condition: s => s.resources.people > 50 && s.year >= 5 },
+  { text: "Terminez le règne avec le trésor au-dessus de 60",
+    condition: s => s.resources.treasury > 60 && s.year >= 3 },
+  { text: "Gardez l'armée forte (jauge > 60) et régner au moins 8 ans",
+    condition: s => s.resources.army > 60 && s.year >= 8 },
+  { text: "Toutes les jauges restent entre 20 et 80 pendant 7 ans",
+    condition: s => s.year >= 7 && Object.values(s.resources).every(v=>v>20&&v<80) },
+  { text: "Trouvez le grimoire du Diable",
+    condition: s => s.flags.has('has_grimoire') },
+  { text: "Recrutez le chevalier mystérieux",
+    condition: s => s.flags.has('has_mystery_knight') },
+  { text: "Financez l'alchimiste jusqu'au bout",
+    condition: s => s.flags.has('alchemist_persists') },
+  { text: "Construisez une cathédrale ce règne",
+    condition: s => s.flags.has('cathedral_built') },
+  { text: "Faites alliance avec un roi étranger",
+    condition: s => s.flags.has('royal_alliance') },
+  { text: "Refusez le pacte du Diable",
+    condition: s => s.flags.has('devil_pact_refused') },
+  { text: "Activez le réseau d'espionnage de l'aubergiste",
+    condition: s => s.flags.has('inn_spy_active') },
+  { text: "Ne brûlez aucune sorcière — régner au moins 6 ans",
+    condition: s => !s.flags.has('witch_burned') && s.year >= 6 },
+  { text: "Régner sans jamais excommunier — 8 ans minimum",
+    condition: s => !s.flags.has('excommunicated') && s.year >= 8 },
+  { text: "Survivez à une épidémie (soignez le peuple deux fois)",
+    condition: s => s.flags.has('plague_cured_twice') },
+  { text: "Purgez des nobles et survivez au règne",
+    condition: s => s.flags.has('purged_nobles') && s.year >= 3 },
+  { text: "Protégez une paysanne injustement accusée",
+    condition: s => s.flags.has('widow_helped') },
+];
+
+/* ══════════════════════════════════════════════════════════
+   CHALLENGE MANAGER
+══════════════════════════════════════════════════════════ */
+class ChallengeManager {
+  constructor() {
+    this.current = null;
+    this._completed = false;
+  }
+
+  // Pick a random challenge for the new reign
+  assign() {
+    this.current = CHALLENGE_DEFS[Math.floor(Math.random() * CHALLENGE_DEFS.length)];
+    this._completed = false;
+    return this.current;
+  }
+
+  // Call each turn — returns true the first time the condition is met
+  check(state) {
+    if(!this.current || this._completed) return false;
+    if(this.current.condition(state)) {
+      this._completed = true;
+      return true;
+    }
+    return false;
+  }
+
+  get isCompleted() { return this._completed; }
+}
+
+/* ══════════════════════════════════════════════════════════
    MONARCH NAME GENERATOR
 ══════════════════════════════════════════════════════════ */
 const FIRST_NAMES = ["Édouard","Henri","Louis","Charles","Renaud","Bertrand","Gilles","Aldebert","Théodore","Matthieu","Simon","Gautier","Arnaud","Raoul","Hugues","Godefroy","Thibaut","Baudouin","Foulques","Josselin","Girard","Amaury","Eudes","Guichard","Lambert","Vivien","Aubert","Florent","Gauthier","Raimond","Clovis","Dagobert","Pépin","Sigismond","Albéric"];
@@ -1913,16 +2097,17 @@ class GameState {
     this.year = 1;
     this.monarch = genMonarch();
     this.currentCard = null;
+    this.currentChallenge = null;
   }
 
   load() {
     try {
       const raw = localStorage.getItem('reigns_v1');
       const saved = raw ? JSON.parse(raw) : {};
-      this.reignCount  = saved.reignCount  || 0;
-      this.totalYears  = saved.totalYears  || 0;
-      this.flags       = new Set(saved.flags || []);
-      this.pendingCards= saved.pendingCards || [];
+      this.reignCount   = saved.reignCount  || 0;
+      this.totalYears   = saved.totalYears  || 0;
+      this.flags        = new Set(saved.flags || []);
+      this.pendingCards = saved.pendingCards || [];
     } catch(e) {
       this.reignCount=0; this.totalYears=0;
       this.flags=new Set(); this.pendingCards=[];
@@ -1932,20 +2117,25 @@ class GameState {
 
   save() {
     localStorage.setItem('reigns_v1', JSON.stringify({
-      reignCount:  this.reignCount,
-      totalYears:  this.totalYears,
-      flags:       [...this.flags],
+      reignCount:   this.reignCount,
+      totalYears:   this.totalYears,
+      flags:        [...this.flags],
       pendingCards: this.pendingCards
     }));
   }
 
-  applyEffects(effects, extraFlags) {
-    for(const [k,v] of Object.entries(effects||{})) {
+  // Unified effect application — reads flags & unlocks directly from the choice object
+  applyEffects(choice) {
+    // 1. Resource deltas
+    for(const [k,v] of Object.entries(choice.effects||{})) {
       if(this.resources[k] !== undefined) {
         this.resources[k] = Math.max(0, Math.min(100, this.resources[k]+v));
       }
     }
-    for(const f of (extraFlags||[])) this.flags.add(f);
+    // 2. Flags declared on the choice
+    for(const f of (choice.flags||[])) this.flags.add(f);
+    // 3. Chained card inject
+    if(choice.unlocks) this.pendingCards.push(choice.unlocks);
   }
 
   checkDeath() {
@@ -1968,18 +2158,20 @@ class GameState {
 class CardDeck {
   constructor() {
     this.recent = [];
-    this.maxRecent = 5;
+    // Dynamic buffer: 10% of deck size, capped at 15, minimum 5
+    this.maxRecent = Math.min(15, Math.max(5, Math.floor(CARDS.length * 0.1)));
   }
 
   draw(state) {
-    // 1. Priority queue
-    if(state.pendingCards.length > 0) {
+    // 1. Priority queue (chained cards)
+    while(state.pendingCards.length > 0) {
       const pid = state.pendingCards.shift();
-      const found = CARDS.find(c=>c.id===pid);
-      if(found) return found;
+      const found = CARDS.find(c => c.id === pid);
+      // Validate condition before serving a pending card
+      if(found && (!found.condition || found.condition(state))) return found;
     }
 
-    // 2. Filter available
+    // 2. Filter available cards
     const available = CARDS.filter(card => {
       if(card.condition && !card.condition(state)) return false;
       if(card.unique && state.flags.has('seen_'+card.id)) return false;
@@ -1987,20 +2179,23 @@ class CardDeck {
       return true;
     });
 
-    if(available.length === 0) {
-      // fallback: remove recent restriction
-      const fallback = CARDS.filter(c => !c.condition || c.condition(state));
-      return fallback[Math.floor(Math.random()*fallback.length)] || CARDS[0];
-    }
+    // 3. Fallback if pool exhausted (drop recent restriction)
+    const pool = available.length > 0
+      ? available
+      : CARDS.filter(c => (!c.condition || c.condition(state)) && !(c.unique && state.flags.has('seen_'+c.id)));
 
-    // 3. Weighted: devil cards x3
-    const weighted = available.flatMap(c =>
-      c.portrait==='devil' ? [c,c,c] : [c]
-    );
+    if(pool.length === 0) return CARDS[0]; // absolute safety
 
-    const picked = weighted[Math.floor(Math.random()*weighted.length)];
+    // 4. Weight-based draw: each card repeats `weight` times (default 1)
+    //    Devil cards keep their narrative weight (3) unless overridden
+    const weighted = pool.flatMap(c => {
+      const w = c.weight ?? (c.portrait === 'devil' ? 3 : 1);
+      return Array(w).fill(c);
+    });
 
-    // 4. Anti-repeat
+    const picked = weighted[Math.floor(Math.random() * weighted.length)];
+
+    // 5. Update anti-repeat buffer
     this.recent.push(picked.id);
     if(this.recent.length > this.maxRecent) this.recent.shift();
 
@@ -2168,13 +2363,12 @@ function showFeedback(text) {
 }
 
 /* ══════════════════════════════════════════════════════════
-   CHALLENGE BANNER
+   CHALLENGE COMPLETE TOAST
 ══════════════════════════════════════════════════════════ */
-function showChallenge(text) {
-  const banner = document.getElementById('challenge-banner');
-  document.getElementById('challenge-text').textContent = text;
-  banner.classList.add('show');
-  setTimeout(()=>banner.classList.remove('show'), 3500);
+function showChallengeComplete() {
+  const el = document.getElementById('challenge-complete');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -2182,13 +2376,14 @@ function showChallenge(text) {
 ══════════════════════════════════════════════════════════ */
 class GameController {
   constructor() {
-    this.state    = new GameState();
-    this.deck     = new CardDeck();
-    this.cardRend = new CardRenderer();
-    this.resRend  = new ResourcesRenderer();
-    this.locked   = false;
-    this.lastDx   = 0;
-    this.lastDir  = 'right';
+    this.state      = new GameState();
+    this.deck       = new CardDeck();
+    this.cardRend   = new CardRenderer();
+    this.resRend    = new ResourcesRenderer();
+    this.challenges = new ChallengeManager();
+    this.locked     = false;
+    this.lastDx     = 0;
+    this.lastDir    = 'right';
 
     this.drag = new DragController(
       (dir) => this._resolveSwipe(dir),
@@ -2197,16 +2392,13 @@ class GameController {
         this.lastDx  = dx;
         this.lastDir = dir;
         this.cardRend.setDrag(dx);
-        // Label opacity
         const labL = document.getElementById('label-left');
         const labR = document.getElementById('label-right');
         labL.style.opacity = dir==='left'  ? Math.min(ratio,1) : 0;
         labR.style.opacity = dir==='right' ? Math.min(ratio,1) : 0;
-        // Preview
         const card = this.state.currentCard;
         if(card) {
-          const effects = card[dir].effects;
-          this.resRend.render(this.state.resources, effects, ratio);
+          this.resRend.render(this.state.resources, card[dir].effects, ratio);
         }
       },
       () => {
@@ -2228,26 +2420,48 @@ class GameController {
   start() {
     this.state.reignCount++;
     this.state.fresh();
-    this._updateMonarchInfo();
-    this._updateYear();
-    this.resRend.render(this.state.resources, null, 0);
 
-    // Show challenge
-    const challenge = CHALLENGES[Math.floor(Math.random()*CHALLENGES.length)];
-    setTimeout(()=>showChallenge(challenge), 800);
+    // Assign challenge for this reign
+    const challenge = this.challenges.assign();
+    this.state.currentChallenge = challenge;
 
-    this._drawNext();
-    Screens.show('game');
+    // Show intro screen, then transition to game
+    this._showIntro(challenge, () => {
+      this._updateMonarchInfo();
+      this._updateYear();
+      this.resRend.render(this.state.resources, null, 0);
+      this._drawNext();
+      Screens.show('game');
+    });
+  }
+
+  _showIntro(challenge, onDone) {
+    const m = this.state.monarch;
+    // Populate intro fields
+    document.getElementById('intro-year').textContent    = `An de grâce ${1000 + this.state.reignCount * 17}`;
+    document.getElementById('intro-name').textContent    = `${m.name} ${m.epithet}`;
+    document.getElementById('intro-title').textContent   = `Roi de ${m.place}`;
+    document.getElementById('intro-challenge-desc').textContent = challenge.text;
+
+    Screens.show('intro');
+    // Auto-advance after 2.2s (or on tap)
+    let advanced = false;
+    const advance = () => {
+      if(advanced) return;
+      advanced = true;
+      el.removeEventListener('click', advance);
+      onDone();
+    };
+    const el = document.getElementById('screen-intro');
+    el.addEventListener('click', advance);
+    setTimeout(advance, 2200);
   }
 
   _drawNext() {
     this.locked = false;
     const card = this.deck.draw(this.state);
     this.state.currentCard = card;
-
-    // Mark unique cards as seen
     if(card.unique) this.state.flags.add('seen_'+card.id);
-
     this.cardRend.render(card);
     this.cardRend.animateIn();
     this.resRend.render(this.state.resources, null, 0);
@@ -2262,57 +2476,30 @@ class GameController {
 
     const choice = card[dir];
 
-    // Apply effects
-    this.state.applyEffects(choice.effects, choice.flags);
-
-    // Handle special flag from spy_report
-    if(card.id === 'spy_report' && dir === 'right') {
-      this.state.flags.add('general_killed');
-      this.state.pendingCards.push('general_ghost');
-    }
-    if(card.id === 'monk_donation' && dir === 'right') {
-      this.state.flags.add('monk_funded');
-    }
-    // New chained cards
-    if(card.id === 'alchemist_gold' && dir === 'right') {
-      this.state.pendingCards.push('alchemist_result');
-    }
-    if(card.id === 'inn_keeper' && dir === 'right') {
-      this.state.flags.add('inn_spy_active');
-    }
-    if(card.id === 'noble_conspiracy' && dir === 'right') {
-      this.state.flags.add('purged_nobles');
-    }
-    if(card.id === 'wandering_knight' && dir === 'right') {
-      this.state.flags.add('has_mystery_knight');
-    }
+    // Single unified call — handles effects, flags, unlocks
+    this.state.applyEffects(choice);
 
     // Reset labels
-    document.getElementById('label-left').style.opacity = 0;
+    document.getElementById('label-left').style.opacity  = 0;
     document.getElementById('label-right').style.opacity = 0;
 
-    // Animate card out
     this.cardRend.animateOut(dir, () => {
-      // Feedback
       if(choice.feedback) showFeedback(choice.feedback);
 
-      // Check victory
+      // Victory check
       if(choice.triggersVictory) { this._triggerVictory(); return; }
 
-      // Check death
+      // Death check
       const death = this.state.checkDeath();
-      if(death.dead) {
-        this._triggerDeath(death.cause);
-        return;
-      }
+      if(death.dead) { this._triggerDeath(death.cause); return; }
 
       // Advance year
       this.state.year++;
       this._updateYear();
 
-      // Unlock chained card
-      if(choice.unlocks) {
-        this.state.pendingCards.push(choice.unlocks);
+      // Challenge completion check (once per turn, non-blocking)
+      if(this.challenges.check(this.state)) {
+        showChallengeComplete();
       }
 
       this.state.save();
@@ -2333,14 +2520,12 @@ class GameController {
   _triggerDeath(cause) {
     this.state.totalYears += this.state.year;
     this.state.save();
-
     const m = this.state.monarch;
-    document.getElementById('death-name').textContent = `${m.name} ${m.epithet}`;
-    document.getElementById('death-years').textContent =
+    document.getElementById('death-name').textContent    = `${m.name} ${m.epithet}`;
+    document.getElementById('death-years').textContent   =
       `Roi de ${m.place} pendant ${this.state.year} an${this.state.year>1?'s':''}`;
-    document.getElementById('death-cause').textContent = cause;
-
-    setTimeout(()=> Screens.show('death'), 200);
+    document.getElementById('death-cause').textContent   = cause;
+    setTimeout(() => Screens.show('death'), 200);
   }
 
   _triggerVictory() {
