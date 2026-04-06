@@ -632,6 +632,121 @@ body::before {
   color: var(--gold);
   margin-right: 6px;
 }
+
+/* ── DEATH REVEAL (mort fertile) ───────────────────────────── */
+.death-reveal {
+  margin: 0 24px;
+  padding: 12px 16px;
+  border: 1px solid rgba(184,134,11,0.25);
+  border-radius: 4px;
+  background: rgba(184,134,11,0.06);
+  opacity: 0; animation: fadeUp 0.5s 1.7s ease both;
+}
+.death-reveal-label {
+  font-family: 'Cinzel', serif;
+  font-size: 0.55rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.death-reveal-text {
+  font-family: 'Crimson Text', serif;
+  font-size: clamp(0.9rem, 2.8vw, 1rem);
+  color: var(--parchment);
+  font-style: italic;
+  line-height: 1.5;
+}
+.death-perk {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.6rem;
+  color: var(--gold-light);
+  letter-spacing: 0.15em;
+  border: 1px solid rgba(212,160,23,0.3);
+  padding: 3px 8px;
+  border-radius: 3px;
+}
+.death-last-card {
+  font-family: 'Crimson Text', serif;
+  font-size: 0.8rem;
+  color: rgba(242,224,182,0.45);
+  font-style: italic;
+  margin-top: 8px;
+}
+
+/* ── ITEMS BAR ─────────────────────────────────────────────── */
+#items-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+  min-height: 22px;
+  flex-shrink: 0;
+}
+.item-slot {
+  font-size: 1rem;
+  opacity: 0.85;
+  position: relative;
+  cursor: default;
+  transition: transform 0.2s;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
+}
+.item-slot:hover { transform: scale(1.25); }
+.item-slot.new-item {
+  animation: itemPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes itemPop {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  to   { transform: none; opacity: 0.85; }
+}
+
+/* ── ANOMALY CARD ──────────────────────────────────────────── */
+.card-anomaly #card {
+  box-shadow:
+    0 2px 0 var(--parchment-dd),
+    0 4px 0 var(--parchment-d),
+    0 8px 40px rgba(100,0,160,0.35),
+    0 0 0 1px rgba(130,60,200,0.4),
+    inset 0 0 60px rgba(100,40,160,0.12);
+}
+
+/* ── RELATION TOAST ────────────────────────────────────────── */
+#relation-toast {
+  position: fixed;
+  top: 72px; left: 50%;
+  transform: translateX(-50%) translateY(-12px);
+  background: rgba(15,8,2,0.95);
+  border: 1px solid rgba(184,134,11,0.35);
+  border-radius: 4px;
+  padding: 7px 14px;
+  z-index: 40;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1);
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+}
+#relation-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+#relation-toast-text {
+  font-family: 'Crimson Text', serif;
+  font-size: 0.85rem;
+  color: var(--parchment-d);
+  font-style: italic;
+}
+
+/* ── ECHO PULSE ────────────────────────────────────────────── */
+@keyframes echoPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(184,134,11,0.6); }
+  70%  { box-shadow: 0 0 0 10px rgba(184,134,11,0); }
+  100% { box-shadow: 0 0 0 0 rgba(184,134,11,0); }
+}
+.echo-active { animation: echoPulse 0.7s ease; }
 </style>
 </head>
 <body>
@@ -689,6 +804,9 @@ body::before {
 
   <div id="year-display">AN DE GRÂCE <span id="year-num">1</span></div>
 
+  <!-- Items bar -->
+  <div id="items-bar"></div>
+
   <!-- Card Area -->
   <div id="card-area">
     <span class="swipe-label swipe-label-left" id="label-left">NON</span>
@@ -719,6 +837,13 @@ body::before {
   <div class="death-cause-label">Périt de :</div>
   <div class="death-cause" id="death-cause">—</div>
   <div class="death-line"></div>
+  <!-- Mort fertile : révélation + perk -->
+  <div class="death-reveal" id="death-reveal">
+    <div class="death-reveal-label">✦ Votre successeur hérite ✦</div>
+    <div class="death-reveal-text" id="death-reveal-text">—</div>
+    <div class="death-perk" id="death-perk"></div>
+    <div class="death-last-card" id="death-last-card"></div>
+  </div>
   <div class="death-continue" id="btn-continue">Votre successeur → </div>
 </div>
 
@@ -746,6 +871,11 @@ body::before {
 <div id="challenge-complete">
   <span class="challenge-complete-icon">♛</span>
   <span class="challenge-complete-text">Défi accompli !</span>
+</div>
+
+<!-- Relation memory toast -->
+<div id="relation-toast">
+  <div id="relation-toast-text">—</div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -1055,6 +1185,30 @@ crusader: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <path d="M78 108 L100 140 L122 108" fill="#5A6068"/>
   <path d="M170 50 L175 180 L165 180 L165 50Z M155 100 L185 100 L185 110 L155 110Z" fill="#8A9098"/>
   <rect x="157" y="48" width="26" height="8" rx="2" fill="#C82020"/>
+</svg>`,
+
+anomaly: `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#0A0015"/>
+  <circle cx="100" cy="100" r="90" fill="#100020" opacity="0.8"/>
+  <circle cx="100" cy="100" r="55" fill="none" stroke="#6030A0" stroke-width="0.5" opacity="0.5"/>
+  <circle cx="100" cy="100" r="35" fill="none" stroke="#8050C0" stroke-width="0.5" opacity="0.4"/>
+  <ellipse cx="100" cy="95" rx="28" ry="32" fill="#200040"/>
+  <ellipse cx="100" cy="88" rx="20" ry="24" fill="#301050"/>
+  <ellipse cx="91" cy="84" rx="6" ry="8" fill="#9060FF"/>
+  <ellipse cx="109" cy="84" rx="6" ry="8" fill="#9060FF"/>
+  <ellipse cx="91" cy="84" rx="3" ry="4" fill="#FFD0FF"/>
+  <ellipse cx="109" cy="84" rx="3" ry="4" fill="#FFD0FF"/>
+  <ellipse cx="91" cy="83" rx="1" ry="1.5" fill="#fff"/>
+  <ellipse cx="109" cy="83" rx="1" ry="1.5" fill="#fff"/>
+  <path d="M90 100 Q100 108 110 100" stroke="#8050C0" stroke-width="1.5" fill="none"/>
+  <path d="M72 95 Q60 80 65 65 Q70 50 80 58" stroke="#6030A0" stroke-width="1" fill="none" opacity="0.6"/>
+  <path d="M128 95 Q140 80 135 65 Q130 50 120 58" stroke="#6030A0" stroke-width="1" fill="none" opacity="0.6"/>
+  <path d="M55 140 Q70 155 100 158 Q130 155 145 140" stroke="#402080" stroke-width="8" fill="none" opacity="0.6"/>
+  <text x="100" y="188" font-size="22" text-anchor="middle" fill="#8050C0" opacity="0.7">⁂</text>
+  <circle cx="30" cy="30" r="2" fill="#9060FF" opacity="0.5"/>
+  <circle cx="170" cy="25" r="1.5" fill="#C080FF" opacity="0.4"/>
+  <circle cx="155" cy="165" r="2" fill="#7040C0" opacity="0.5"/>
+  <circle cx="40" cy="160" r="1.5" fill="#9060FF" opacity="0.3"/>
 </svg>`
 };
 
@@ -1207,7 +1361,7 @@ const CARDS = [
     condition: s => s.reignCount >= 5 && s.flags.has("devil_met"),
     unique: true,
     left: { label:"Refuser",   effects:{church:+15,army:-5}, feedback:"Une autre fois, dit-il en disparaissant.", flags:["devil_pact_refused"] },
-    right:{ label:"Accepter", effects:{treasury:+50,church:-40}, feedback:"Il rit. Vous avez les yeux qui brillent.", flags:["devil_pact_accepted"] }
+    right:{ label:"Accepter", effects:{treasury:+50,church:-40}, feedback:"Il rit. Vous avez les yeux qui brillent.", flags:["devil_pact_accepted"], giveItem:"cursed_ring" }
   },
   {
     id:"devil_bible", character:"Le Diable", role:"Ancien créancier", portrait:"devil",
@@ -1215,7 +1369,7 @@ const CARDS = [
     condition: s => s.flags.has("devil_pact_refused") && s.reignCount >= 7,
     unique: true,
     left: { label:"Refuser",   effects:{church:+20}, feedback:"La sagesse parfois se mérite." },
-    right:{ label:"Prendre",  effects:{church:-30,army:+20,people:+20}, feedback:"Le grimoire brûle froid dans vos mains.", flags:["has_grimoire"] }
+    right:{ label:"Prendre",  effects:{church:-30,army:+20,people:+20}, feedback:"Le grimoire brûle froid dans vos mains.", flags:["has_grimoire"], giveItem:"grimoire" }
   },
   {
     id:"devil_final", character:"Le Diable", role:"L'Adversaire", portrait:"devil",
@@ -1896,8 +2050,208 @@ const CARDS = [
 ];
 
 /* ══════════════════════════════════════════════════════════
-   CHALLENGES
+   ITEMS (objets persistants trans-runs)
 ══════════════════════════════════════════════════════════ */
+const ITEMS = {
+  grimoire: {
+    id: 'grimoire', name: 'Grimoire du Diable', icon: '📖',
+    desc: 'Un savoir interdit. Votre successeur commence avec +10 en Église.',
+    perk: { church: +10 }
+  },
+  signet: {
+    id: 'signet', name: 'Sceau de loyauté', icon: '💍',
+    desc: 'Un général loyal a laissé son sceau. Votre successeur débute avec +10 en Armée.',
+    perk: { army: +10 }
+  },
+  chronicle: {
+    id: 'chronicle', name: 'Chronique royale', icon: '📜',
+    desc: 'Les mémoires du règne passé. +5 partout au départ.',
+    perk: { church: +5, people: +5, army: +5, treasury: +5 }
+  },
+  coin: {
+    id: 'coin', name: 'Pièce porte-bonheur', icon: '🪙',
+    desc: 'Trouvée dans les ruines du trésor. +15 en Trésor au départ.',
+    perk: { treasury: +15 }
+  },
+  mask: {
+    id: 'mask', name: 'Masque du bouffon', icon: '🎭',
+    desc: 'Le rire du peuple persiste. +12 en Peuple au départ.',
+    perk: { people: +12 }
+  },
+  relic: {
+    id: 'relic', name: 'Relique mystérieuse', icon: '✨',
+    desc: 'Une anomalie a laissé une trace. Sa nature reste obscure.',
+    perk: {}  // passive: boosts anomaly cards weight
+  },
+  cursed_ring: {
+    id: 'cursed_ring', name: 'Anneau maudit', icon: '💀',
+    desc: 'Le Diable a abandonné quelque chose. Ou laissé quelque chose exprès.',
+    perk: {}  // passive: devil cards appear sooner
+  }
+};
+
+/* Ajoute echo_tags aux cartes existantes importantes */
+/* Note: on injecte les tags via un Map après déclaration CARDS */
+const CARD_ECHO_TAGS = {
+  witch_trial:        ['church_tension','witch'],
+  inquisitor_books:   ['church_tension','heresy'],
+  plague:             ['famine','crisis'],
+  plague_2:           ['famine','crisis'],
+  drought:            ['famine','crisis'],
+  weather_storm:      ['famine','crisis'],
+  spy_report:         ['betrayal','army_tension'],
+  noble_conspiracy:   ['betrayal','army_tension'],
+  merchant_guild:     ['trade','treasury'],
+  merchant_loan:      ['debt','treasury'],
+  cathedral:          ['faith','church_tension'],
+  devil_arrival:      ['devil','anomaly'],
+  devil_pact:         ['devil','fate'],
+  devil_bible:        ['devil','fate'],
+  alchemist_gold:     ['knowledge','anomaly'],
+  crusader_call:      ['faith','war'],
+  general_campaign:   ['war','army_tension'],
+  royal_marriage:     ['diplomacy','peace'],
+  peasant_tax:        ['revolt','famine'],
+  flood_village:      ['famine','crisis'],
+  monastery_fire:     ['faith','loss'],
+  widow_land:         ['justice','people'],
+};
+
+/* Cartes Anomalie — couche méta du monde */
+const ANOMALY_CARDS = [
+  {
+    id:"anomaly_raven", character:"Le Corbeau Noir", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","fate"],
+    text:"Un corbeau se pose sur votre trône. Il prononce votre vrai nom. Vous ne savez pas comment il le connaît.",
+    condition: s => s.reignCount >= 2,
+    left: { label:"Le chasser", effects:{church:+5}, feedback:"Il reviendra.", flags:["anomaly_raven_seen"] },
+    right:{ label:"L'écouter", effects:{people:-5}, feedback:"Il dit une chose. Vous n'êtes pas sûr de l'avoir entendue.", flags:["anomaly_raven_seen","raven_listened"] }
+  },
+  {
+    id:"anomaly_year", character:"Le Chroniqueur Royal", role:"Mémoire du royaume", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","time"],
+    text:"Votre annaliste vous signale un problème. L'an dernier apparaît deux fois dans les registres.",
+    left: { label:"Brûler la page", effects:{church:+8,people:-5}, feedback:"Le problème disparaît. Officiellement." },
+    right:{ label:"Enquêter",      effects:{treasury:-10}, feedback:"Aucune explication. Le registre est correct.", flags:["time_anomaly_known"] }
+  },
+  {
+    id:"anomaly_ambassador", character:"L'Ambassadeur de Nulle Part", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","fate","diplomacy"],
+    text:"Un ambassadeur demande audience. Il représente un pays dont vous n'avez jamais entendu parler.",
+    condition: s => s.reignCount >= 1,
+    left: { label:"Refuser",    effects:{people:+5}, feedback:"Il repart vers un lieu que vos cartes ne montrent pas." },
+    right:{ label:"Le recevoir", effects:{treasury:+15,church:-10}, feedback:"Il parle une langue que vous comprenez, inexplicablement.", flags:["unknown_embassy"], unlocks:"anomaly_ambassador_return" }
+  },
+  {
+    id:"anomaly_ambassador_return", character:"L'Ambassadeur de Nulle Part", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:3, unique:true,
+    echo_tags:["anomaly","fate"],
+    text:"Il revient. Cette fois, il connaît des détails sur votre enfance que personne ici ne saurait.",
+    condition: s => s.flags.has("unknown_embassy"),
+    left: { label:"Le bannir",   effects:{church:+10,people:-5}, feedback:"Il disparaît avant que vos gardes n'arrivent." },
+    right:{ label:"Parler",     effects:{people:+10,church:-15}, feedback:"Il vous décrit un monde où vous êtes déjà mort.", flags:["knows_the_other_world"] }
+  },
+  {
+    id:"anomaly_mirror", character:"Votre Reflet", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","fate","time"],
+    text:"Votre miroir vous montre un règne différent. Vous portez une couronne que vous ne reconnaissez pas.",
+    condition: s => s.reignCount >= 3,
+    left: { label:"Briser le miroir", effects:{church:-8,army:+5}, feedback:"Les éclats reflètent quelque chose de pire.", flags:["mirror_broken"] },
+    right:{ label:"Regarder",        effects:{people:-8}, feedback:"L'autre règne est plus long que le vôtre.", flags:["mirror_seen"] }
+  },
+  {
+    id:"anomaly_book", character:"Livre sans Titre", role:"Objet", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","knowledge"],
+    text:"Un livre apparaît dans vos appartements. Il décrit les dix prochaines années de votre règne. La première page est déjà passée.",
+    left: { label:"Le brûler",  effects:{church:+15}, feedback:"La fumée sent le soufre.", flags:["book_burned"] },
+    right:{ label:"Le lire",   effects:{church:-20,army:+10,people:+10}, feedback:"Vous lisez jusqu'à la page de votre mort.", flags:["book_read"], unlocks:"anomaly_book_payoff" }
+  },
+  {
+    id:"anomaly_book_payoff", character:"Livre sans Titre", role:"Objet", portrait:"anomaly",
+    type:"anomaly", weight:3, unique:true,
+    echo_tags:["anomaly","fate"],
+    text:"Vous êtes à la page de votre mort. Elle est vierge. Vous tenez la plume.",
+    condition: s => s.flags.has("book_read"),
+    left: { label:"Refermer",  effects:{church:+10}, feedback:"Le livre disparaît. Comme prévu, apparemment." },
+    right:{ label:"Écrire",   effects:{people:+20,treasury:-15}, feedback:"Vous écrivez un mensonge. Ça semble fonctionner.", flags:["rewrote_fate"] }
+  },
+  {
+    id:"anomaly_rain", character:"Le Ciel", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","crisis"],
+    text:"Il pleut à l'intérieur du palais depuis ce matin. Seulement dans votre chambre.",
+    left: { label:"Ignorer",   effects:{people:-5}, feedback:"Ça s'arrête. Personne n'en parle." },
+    right:{ label:"Annoncer", effects:{church:+12,people:-8}, feedback:"L'Église parle de miracle. Le peuple, de malédiction.", flags:["rain_anomaly_known"] }
+  },
+  {
+    id:"anomaly_coin", character:"Marchande du Marché", role:"Paysanne", portrait:"peasant_woman",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","trade"],
+    text:"Une femme au marché vend des pièces à votre effigie datées de règnes futurs.",
+    condition: s => s.reignCount >= 2,
+    left: { label:"Saisir",    effects:{treasury:+10,people:-5}, feedback:"Les pièces sonnent réel. Le métal est chaud.", flags:["future_coins"] },
+    right:{ label:"Ignorer",  effects:{people:+5}, feedback:"Le stand est vide le lendemain. Comme si de rien n'était." }
+  },
+  {
+    id:"anomaly_plague_birds", character:"Maître Gilles", role:"Médecin royal", portrait:"physician",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","crisis","famine"],
+    text:"Des milliers d'oiseaux morts tombent du ciel sans raison. Le médecin n'a pas d'explication.",
+    left: { label:"Prier",      effects:{church:+10,people:-10}, feedback:"La prière n'explique rien. Elle aide quand même." },
+    right:{ label:"Analyser",  effects:{treasury:-10,army:+5}, feedback:"L'armée commence à avoir peur. Le médecin aussi.", flags:["birds_anomaly"] }
+  },
+  {
+    id:"anomaly_child", character:"L'Enfant", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","fate"],
+    text:"Un enfant se présente à la cour. Il prétend être votre successeur. Il connaît des secrets que seul vous savez.",
+    condition: s => s.reignCount >= 3,
+    left: { label:"Le renvoyer", effects:{people:-8,church:+5}, feedback:"Il part sans protester. Comme s'il savait que c'était prévu." },
+    right:{ label:"L'écouter",  effects:{army:-5,people:+10}, feedback:"Il décrit votre mort avec une précision troublante.", flags:["child_prophecy"] }
+  },
+  {
+    id:"anomaly_silence", character:"Le Vide", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly"],
+    text:"Pendant exactement une heure, toute la cour s'arrête. Personne ne se souvient de cette heure. Sauf vous.",
+    left: { label:"Oublier",   effects:{people:+5}, feedback:"Vous essayez. Vous n'y arrivez pas vraiment." },
+    right:{ label:"Documenter", effects:{church:-8,treasury:-5}, feedback:"Vous écrivez ce qui s'est passé pendant l'heure. Le texte change chaque fois que vous le relisez.", flags:["hour_documented"] }
+  },
+  {
+    id:"anomaly_twin", character:"L'Inconnu", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","betrayal"],
+    text:"Quelqu'un qui vous ressemble parfaitement a pris votre place pendant votre absence d'une heure. Personne n'a remarqué.",
+    condition: s => s.flags.has("hour_documented") || s.reignCount >= 4,
+    left: { label:"Nier",       effects:{church:+8,army:-5}, feedback:"Le double a pris des décisions. Probablement meilleures que les vôtres." },
+    right:{ label:"Enquêter",  effects:{army:+8,treasury:-12}, feedback:"Introuvable. Mais il a signé trois décrets en votre nom.", flags:["twin_known"] }
+  },
+  {
+    id:"anomaly_relic_appear", character:"L'Étrangeté", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:1,
+    echo_tags:["anomaly","faith"],
+    text:"Une relique apparaît sur votre bureau chaque matin. Ce n'est jamais la même. Personne ne l'apporte.",
+    left: { label:"Les jeter",   effects:{church:-10}, feedback:"Le lendemain matin, une nouvelle est là." },
+    right:{ label:"Les garder", effects:{church:+5}, feedback:"Vous en avez sept maintenant. Elles arrangent elles-mêmes.", flags:["relics_accumulating"], giveItem:"relic" }
+  },
+  {
+    id:"anomaly_prophecy_echo", character:"Le Corbeau Noir", role:"???", portrait:"anomaly",
+    type:"anomaly", weight:2,
+    echo_tags:["anomaly","fate","devil"],
+    text:"Le corbeau revient. Cette fois, il dit simplement : 'Pas encore.'",
+    condition: s => s.flags.has("anomaly_raven_seen") && s.reignCount >= 5,
+    unique: true,
+    left: { label:"Acquiescer", effects:{church:+5}, feedback:"Il s'envole. Dans la mauvaise direction.", flags:["prophecy_acknowledged"] },
+    right:{ label:"Demander quand", effects:{people:-5}, feedback:"Il répond. Vous préférez ne pas répéter la date.", flags:["prophecy_acknowledged","knows_end_date"] }
+  }
+];
+
+
 const CHALLENGES = [
   "Régnez plus de 10 ans sans vider le trésor",
   "Survivez à une visite du Diable",
@@ -2098,6 +2452,21 @@ class GameState {
     this.monarch = genMonarch();
     this.currentCard = null;
     this.currentChallenge = null;
+    this.lastCardPlayed = null;  // for mort fertile
+    // Apply persistent item perks to starting resources
+    this._applyItemPerks();
+  }
+
+  _applyItemPerks() {
+    for(const itemId of this.items) {
+      const item = ITEMS[itemId];
+      if(!item || !item.perk) continue;
+      for(const [k,v] of Object.entries(item.perk)) {
+        if(this.resources[k] !== undefined) {
+          this.resources[k] = Math.max(0, Math.min(100, this.resources[k] + v));
+        }
+      }
+    }
   }
 
   load() {
@@ -2108,9 +2477,12 @@ class GameState {
       this.totalYears   = saved.totalYears  || 0;
       this.flags        = new Set(saved.flags || []);
       this.pendingCards = saved.pendingCards || [];
+      this.relations    = saved.relations   || {};   // { characterId: { trust, seen } }
+      this.items        = new Set(saved.items || []); // persistent items
     } catch(e) {
       this.reignCount=0; this.totalYears=0;
       this.flags=new Set(); this.pendingCards=[];
+      this.relations={}; this.items=new Set();
     }
     this.fresh();
   }
@@ -2120,28 +2492,55 @@ class GameState {
       reignCount:   this.reignCount,
       totalYears:   this.totalYears,
       flags:        [...this.flags],
-      pendingCards: this.pendingCards
+      pendingCards: this.pendingCards,
+      relations:    this.relations,
+      items:        [...this.items]
     }));
   }
 
-  // Unified effect application — reads flags & unlocks directly from the choice object
+  // Unified effect application
   applyEffects(choice) {
-    // 1. Resource deltas
     for(const [k,v] of Object.entries(choice.effects||{})) {
       if(this.resources[k] !== undefined) {
         this.resources[k] = Math.max(0, Math.min(100, this.resources[k]+v));
       }
     }
-    // 2. Flags declared on the choice
     for(const f of (choice.flags||[])) this.flags.add(f);
-    // 3. Chained card inject
     if(choice.unlocks) this.pendingCards.push(choice.unlocks);
+    if(choice.giveItem) this.giveItem(choice.giveItem);
   }
+
+  // Relation memory
+  updateRelation(characterId, dir) {
+    if(!characterId) return null;
+    if(!this.relations[characterId]) {
+      this.relations[characterId] = { trust: 0, seen: 0 };
+    }
+    const rel = this.relations[characterId];
+    rel.seen++;
+    const delta = dir === 'right' ? +1 : -1;
+    const oldTrust = rel.trust;
+    rel.trust = Math.max(-5, Math.min(5, rel.trust + delta));
+    return { seen: rel.seen, trust: rel.trust, delta, oldTrust };
+  }
+
+  getRelation(characterId) {
+    return this.relations[characterId] || { trust: 0, seen: 0 };
+  }
+
+  // Items
+  giveItem(itemId) {
+    if(this.items.has(itemId)) return false;
+    this.items.add(itemId);
+    return true;
+  }
+
+  hasItem(itemId) { return this.items.has(itemId); }
 
   checkDeath() {
     for(const [key,val] of Object.entries(this.resources)) {
-      if(val <= 0)   return { dead:true, cause: this._pickCause(key+'_empty') };
-      if(val >= 100) return { dead:true, cause: this._pickCause(key+'_full')  };
+      if(val <= 0)   return { dead:true, cause: this._pickCause(key+'_empty'), resource: key, dir:'empty' };
+      if(val >= 100) return { dead:true, cause: this._pickCause(key+'_full'),  resource: key, dir:'full'  };
     }
     return { dead:false };
   }
@@ -2153,53 +2552,125 @@ class GameState {
 }
 
 /* ══════════════════════════════════════════════════════════
-   CARD DECK
+   CARD DECK — score dramaturgique
 ══════════════════════════════════════════════════════════ */
 class CardDeck {
   constructor() {
+    // Merge main deck + anomaly cards, inject echo_tags from map
+    this.allCards = [...CARDS, ...ANOMALY_CARDS].map(card => {
+      const extraTags = CARD_ECHO_TAGS[card.id] || [];
+      return extraTags.length
+        ? { ...card, echo_tags: [...(card.echo_tags||[]), ...extraTags] }
+        : card;
+    });
+    this.cooldowns = {};  // cardId → turns remaining
+    this.maxRecent = Math.min(15, Math.max(5, Math.floor(this.allCards.length * 0.1)));
     this.recent = [];
-    // Dynamic buffer: 10% of deck size, capped at 15, minimum 5
-    this.maxRecent = Math.min(15, Math.max(5, Math.floor(CARDS.length * 0.1)));
+    this.turnCount = 0;
   }
 
   draw(state) {
+    this.turnCount++;
+    // Decrement cooldowns
+    for(const id of Object.keys(this.cooldowns)) {
+      this.cooldowns[id]--;
+      if(this.cooldowns[id] <= 0) delete this.cooldowns[id];
+    }
+
     // 1. Priority queue (chained cards)
     while(state.pendingCards.length > 0) {
       const pid = state.pendingCards.shift();
-      const found = CARDS.find(c => c.id === pid);
-      // Validate condition before serving a pending card
+      const found = this.allCards.find(c => c.id === pid);
       if(found && (!found.condition || found.condition(state))) return found;
     }
 
-    // 2. Filter available cards
-    const available = CARDS.filter(card => {
+    // 2. Filter available
+    const available = this.allCards.filter(card => {
       if(card.condition && !card.condition(state)) return false;
       if(card.unique && state.flags.has('seen_'+card.id)) return false;
       if(this.recent.includes(card.id)) return false;
+      if(this.cooldowns[card.id]) return false;
       return true;
     });
 
-    // 3. Fallback if pool exhausted (drop recent restriction)
     const pool = available.length > 0
       ? available
-      : CARDS.filter(c => (!c.condition || c.condition(state)) && !(c.unique && state.flags.has('seen_'+c.id)));
+      : this.allCards.filter(c =>
+          (!c.condition || c.condition(state)) &&
+          !(c.unique && state.flags.has('seen_'+c.id))
+        );
 
-    if(pool.length === 0) return CARDS[0]; // absolute safety
+    if(pool.length === 0) return this.allCards[0];
 
-    // 4. Weight-based draw: each card repeats `weight` times (default 1)
-    //    Devil cards keep their narrative weight (3) unless overridden
-    const weighted = pool.flatMap(c => {
-      const w = c.weight ?? (c.portrait === 'devil' ? 3 : 1);
-      return Array(w).fill(c);
-    });
+    // 3. Score composite pour chaque carte
+    const scored = pool.map(card => ({
+      card,
+      score: this._score(card, state)
+    }));
 
-    const picked = weighted[Math.floor(Math.random() * weighted.length)];
+    // 4. Tirage pondéré par score (les scores sont tous >= 1)
+    const totalScore = scored.reduce((s, c) => s + c.score, 0);
+    let rand = Math.random() * totalScore;
+    let picked = scored[0].card;
+    for(const { card, score } of scored) {
+      rand -= score;
+      if(rand <= 0) { picked = card; break; }
+    }
 
-    // 5. Update anti-repeat buffer
+    // 5. Anti-repeat + cooldown
     this.recent.push(picked.id);
     if(this.recent.length > this.maxRecent) this.recent.shift();
+    const cd = picked.cooldown ?? 4;
+    if(cd > 0) this.cooldowns[picked.id] = cd;
 
     return picked;
+  }
+
+  _score(card, state) {
+    let s = card.weight ?? (card.portrait === 'devil' ? 3 : card.type === 'anomaly' ? 1.5 : 1);
+
+    // Urgence jauges : boost les cartes pertinentes si une jauge est critique
+    const res = state.resources;
+    if(res.church < 25 || res.church > 75) {
+      if(card.left?.effects?.church || card.right?.effects?.church) s += 2;
+    }
+    if(res.people < 25 || res.people > 75) {
+      if(card.left?.effects?.people || card.right?.effects?.people) s += 2;
+    }
+    if(res.army < 25 || res.army > 75) {
+      if(card.left?.effects?.army || card.right?.effects?.army) s += 2;
+    }
+    if(res.treasury < 25 || res.treasury > 75) {
+      if(card.left?.effects?.treasury || card.right?.effects?.treasury) s += 2;
+    }
+
+    // Echo tags : boost si un tag de la carte correspond à un flag actif du joueur
+    const tags = card.echo_tags || [];
+    for(const tag of tags) {
+      // Convertir tag en pattern de flag (ex: "crisis" matche "plague_cured", "famine"...)
+      if(state.flags.has(tag) ||
+         [...state.flags].some(f => f.includes(tag) || tag.includes(f.split('_')[0]))) {
+        s += 3;
+        break;  // un seul bonus echo par carte
+      }
+    }
+
+    // Boost narratif : anomalie si relic item présent
+    if(card.type === 'anomaly' && state.hasItem('relic')) s += 2;
+
+    // Diable plus tôt si anneau maudit
+    if(card.portrait === 'devil' && state.hasItem('cursed_ring')) s += 3;
+
+    // Nouveauté : +1 si la carte n'a jamais été vue
+    if(!state.flags.has('seen_'+card.id)) s += 1;
+
+    // Relation : personnage connu booste légèrement ses cartes
+    if(card.character) {
+      const rel = state.getRelation(card.character);
+      if(rel.seen > 2) s += 0.5;
+    }
+
+    return Math.max(0.1, s);  // score minimum non nul
   }
 }
 
@@ -2372,6 +2843,123 @@ function showChallengeComplete() {
 }
 
 /* ══════════════════════════════════════════════════════════
+   RELATION MEMORY TOAST
+══════════════════════════════════════════════════════════ */
+const RELATION_MESSAGES = {
+  trust_up:   ["Il semble vous apprécier davantage.", "Sa loyauté grandit.", "Un lien se tisse."],
+  trust_down: ["Il s'en souviendra.", "Son regard se durcit.", "La méfiance s'installe."],
+  first_meet: ["Première rencontre.", "Vous le connaissez maintenant.", "Un nouveau visage à la cour."],
+  loyal:      ["Il vous est profondément dévoué.", "Sa loyauté est totale.", "Un allié sûr."],
+  hostile:    ["Il vous est hostile.", "Attendez-vous à des représailles.", "Un ennemi dans l'ombre."]
+};
+
+function showRelationToast(charName, relData) {
+  let key;
+  if(relData.seen === 1) key = 'first_meet';
+  else if(relData.trust >= 4) key = 'loyal';
+  else if(relData.trust <= -4) key = 'hostile';
+  else if(relData.delta > 0) key = 'trust_up';
+  else key = 'trust_down';
+
+  const msgs = RELATION_MESSAGES[key];
+  const msg = msgs[Math.floor(Math.random()*msgs.length)];
+  const el = document.getElementById('relation-toast');
+  document.getElementById('relation-toast-text').textContent = `${charName} — ${msg}`;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ══════════════════════════════════════════════════════════
+   ITEMS RENDERER
+══════════════════════════════════════════════════════════ */
+class ItemsRenderer {
+  constructor() {
+    this.el = document.getElementById('items-bar');
+    this._rendered = new Set();
+  }
+
+  render(items) {
+    const newItems = [...items].filter(id => !this._rendered.has(id));
+    for(const id of newItems) {
+      const item = ITEMS[id];
+      if(!item) continue;
+      const slot = document.createElement('span');
+      slot.className = 'item-slot new-item';
+      slot.title = `${item.name} — ${item.desc}`;
+      slot.textContent = item.icon;
+      this.el.appendChild(slot);
+      this._rendered.add(id);
+    }
+  }
+
+  reset() {
+    this.el.innerHTML = '';
+    this._rendered.clear();
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   MORT FERTILE — build death reveal data
+══════════════════════════════════════════════════════════ */
+const DEATH_REVEALS = {
+  church_empty: [
+    { text:"Vos successeurs sauront désormais que l'Église ne pardonne jamais deux fois.", perk:null },
+    { text:"La lignée retient la leçon : la foi s'entretient, elle ne se négocie pas.", perk:null }
+  ],
+  church_full: [
+    { text:"Votre dévotion excessive a laissé une trace : l'Église vous craint légèrement moins.", perk:'signet' },
+    { text:"La théocratie a révélé ses failles. Votre successeur en hérite la connaissance.", perk:null }
+  ],
+  people_empty: [
+    { text:"La révolte a laissé des noms dans les archives. Votre successeur les connaît.", perk:null },
+    { text:"La colère du peuple a révélé ses leaders. Certains pourraient être alliés.", perk:null }
+  ],
+  people_full: [
+    { text:"L'hystérie populaire laisse un objet : le masque du bouffon qui fit rire jusqu'au bout.", perk:'mask', giveItem:'mask' },
+    { text:"Votre popularité a eu un effet durable : votre nom reste aimé malgré tout.", perk:null }
+  ],
+  army_empty: [
+    { text:"Le dernier général loyal a laissé son sceau avant de partir.", perk:'signet', giveItem:'signet' },
+    { text:"Le coup d'état a révélé qui était fidèle. Votre successeur a une liste.", perk:null }
+  ],
+  army_full: [
+    { text:"L'armée victorieuse a finalement respecté votre lignée. Elle choisira le prochain roi.", perk:null },
+    { text:"Un officier vous a laissé un sceau en signe de regret posthume.", perk:'signet', giveItem:'signet' }
+  ],
+  treasury_empty: [
+    { text:"Dans les ruines du trésor, une pièce porte-bonheur a été retrouvée.", perk:'coin', giveItem:'coin' },
+    { text:"Vos créanciers ont consigné vos dettes. Votre successeur saura qui éviter.", perk:null }
+  ],
+  treasury_full: [
+    { text:"L'assassin a laissé une pièce sur votre corps. Par ironie ou superstition.", perk:'coin', giveItem:'coin' },
+    { text:"L'or accumulé a fasciné votre successeur : il commence avec une légère avance.", perk:null }
+  ]
+};
+
+function buildDeathReveal(state, deathResult) {
+  const key = deathResult.resource + '_' + deathResult.dir;
+  const options = DEATH_REVEALS[key] || [];
+  const reveal = options[Math.floor(Math.random()*options.length)];
+
+  // Bonus spécial si items ou flags particuliers
+  let extraPerk = null;
+  if(state.flags.has('has_grimoire') && !state.hasItem('grimoire')) {
+    extraPerk = { text:"Le grimoire du Diable survit à la mort. Il attend votre successeur.", giveItem:'grimoire' };
+  }
+  if(state.flags.has('rewrote_fate')) {
+    extraPerk = { text:"Vous avez réécrit votre destin une fois. La prochaine mort sera différente.", giveItem:'chronicle' };
+  }
+
+  const lastCard = state.lastCardPlayed;
+
+  return {
+    reveal: extraPerk || reveal,
+    lastCard,
+    yearReigned: state.year
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
    GAME CONTROLLER
 ══════════════════════════════════════════════════════════ */
 class GameController {
@@ -2380,6 +2968,7 @@ class GameController {
     this.deck       = new CardDeck();
     this.cardRend   = new CardRenderer();
     this.resRend    = new ResourcesRenderer();
+    this.itemsRend  = new ItemsRenderer();
     this.challenges = new ChallengeManager();
     this.locked     = false;
     this.lastDx     = 0;
@@ -2397,9 +2986,7 @@ class GameController {
         labL.style.opacity = dir==='left'  ? Math.min(ratio,1) : 0;
         labR.style.opacity = dir==='right' ? Math.min(ratio,1) : 0;
         const card = this.state.currentCard;
-        if(card) {
-          this.resRend.render(this.state.resources, card[dir].effects, ratio);
-        }
+        if(card) this.resRend.render(this.state.resources, card[dir].effects, ratio);
       },
       () => {
         if(this.locked) return;
@@ -2420,12 +3007,12 @@ class GameController {
   start() {
     this.state.reignCount++;
     this.state.fresh();
+    this.itemsRend.reset();
+    this.itemsRend.render(this.state.items);
 
-    // Assign challenge for this reign
     const challenge = this.challenges.assign();
     this.state.currentChallenge = challenge;
 
-    // Show intro screen, then transition to game
     this._showIntro(challenge, () => {
       this._updateMonarchInfo();
       this._updateYear();
@@ -2437,14 +3024,11 @@ class GameController {
 
   _showIntro(challenge, onDone) {
     const m = this.state.monarch;
-    // Populate intro fields
     document.getElementById('intro-year').textContent    = `An de grâce ${1000 + this.state.reignCount * 17}`;
     document.getElementById('intro-name').textContent    = `${m.name} ${m.epithet}`;
     document.getElementById('intro-title').textContent   = `Roi de ${m.place}`;
     document.getElementById('intro-challenge-desc').textContent = challenge.text;
-
     Screens.show('intro');
-    // Auto-advance after 2.2s (or on tap)
     let advanced = false;
     const advance = () => {
       if(advanced) return;
@@ -2462,6 +3046,22 @@ class GameController {
     const card = this.deck.draw(this.state);
     this.state.currentCard = card;
     if(card.unique) this.state.flags.add('seen_'+card.id);
+
+    // Echo tag pulse — signal visuel discret si carte est un "payoff"
+    if(card.echo_tags?.length && this.deck.turnCount > 3) {
+      const hasActiveEcho = card.echo_tags.some(tag =>
+        this.state.flags.has(tag) ||
+        [...this.state.flags].some(f => f.includes(tag))
+      );
+      if(hasActiveEcho) {
+        setTimeout(() => {
+          const cardEl = document.getElementById('card');
+          cardEl.classList.add('echo-active');
+          setTimeout(() => cardEl.classList.remove('echo-active'), 800);
+        }, 400);
+      }
+    }
+
     this.cardRend.render(card);
     this.cardRend.animateIn();
     this.resRend.render(this.state.resources, null, 0);
@@ -2473,34 +3073,44 @@ class GameController {
 
     const card = this.state.currentCard;
     if(!card) return;
-
     const choice = card[dir];
 
-    // Single unified call — handles effects, flags, unlocks
+    // Track last card for mort fertile
+    this.state.lastCardPlayed = { char: card.character, text: card.text };
+
+    // Apply effects (unified)
     this.state.applyEffects(choice);
 
-    // Reset labels
+    // Item grants from choice
+    if(choice.giveItem) {
+      const isNew = this.state.giveItem(choice.giveItem);
+      if(isNew) this.itemsRend.render(this.state.items);
+    }
+
+    // Relation memory — only for named recurring characters, skip anomaly/generic
+    if(card.character && card.portrait !== 'anomaly' && card.portrait !== 'devil') {
+      const relData = this.state.updateRelation(card.character, dir);
+      // Show toast on milestones: 1st, 3rd, 5th meet or trust crossing ±3
+      if(relData && (relData.seen === 1 || relData.seen % 3 === 0 ||
+         Math.abs(relData.trust) === 3 || Math.abs(relData.trust) === 5)) {
+        setTimeout(() => showRelationToast(card.character, relData), 500);
+      }
+    }
+
     document.getElementById('label-left').style.opacity  = 0;
     document.getElementById('label-right').style.opacity = 0;
 
     this.cardRend.animateOut(dir, () => {
       if(choice.feedback) showFeedback(choice.feedback);
-
-      // Victory check
       if(choice.triggersVictory) { this._triggerVictory(); return; }
 
-      // Death check
       const death = this.state.checkDeath();
-      if(death.dead) { this._triggerDeath(death.cause); return; }
+      if(death.dead) { this._triggerDeath(death); return; }
 
-      // Advance year
       this.state.year++;
       this._updateYear();
 
-      // Challenge completion check (once per turn, non-blocking)
-      if(this.challenges.check(this.state)) {
-        showChallengeComplete();
-      }
+      if(this.challenges.check(this.state)) showChallengeComplete();
 
       this.state.save();
       this._drawNext();
@@ -2517,14 +3127,38 @@ class GameController {
       `${m.name} ${m.epithet} · Roi de ${m.place} · Règne n°${this.state.reignCount}`;
   }
 
-  _triggerDeath(cause) {
+  _triggerDeath(deathResult) {
     this.state.totalYears += this.state.year;
+
+    // Mort fertile
+    const { reveal, lastCard, yearReigned } = buildDeathReveal(this.state, deathResult);
+    if(reveal?.giveItem) this.state.giveItem(reveal.giveItem);
+
     this.state.save();
+
     const m = this.state.monarch;
-    document.getElementById('death-name').textContent    = `${m.name} ${m.epithet}`;
-    document.getElementById('death-years').textContent   =
-      `Roi de ${m.place} pendant ${this.state.year} an${this.state.year>1?'s':''}`;
-    document.getElementById('death-cause').textContent   = cause;
+    document.getElementById('death-name').textContent  = `${m.name} ${m.epithet}`;
+    document.getElementById('death-years').textContent =
+      `Roi de ${m.place} pendant ${yearReigned} an${yearReigned>1?'s':''}`;
+    document.getElementById('death-cause').textContent = deathResult.cause;
+
+    // Populate reveal zone
+    if(reveal) {
+      document.getElementById('death-reveal-text').textContent = reveal.text || '';
+      const perkEl = document.getElementById('death-perk');
+      if(reveal.perk && ITEMS[reveal.giveItem]) {
+        perkEl.textContent = `${ITEMS[reveal.giveItem].icon} ${ITEMS[reveal.giveItem].name} transmis`;
+        perkEl.style.display = 'inline-block';
+      } else { perkEl.style.display = 'none'; }
+      const lastCardEl = document.getElementById('death-last-card');
+      if(lastCard) {
+        lastCardEl.textContent = `Dernière audience : "${lastCard.char}"`;
+      } else { lastCardEl.textContent = ''; }
+      document.getElementById('death-reveal').style.display = 'block';
+    } else {
+      document.getElementById('death-reveal').style.display = 'none';
+    }
+
     setTimeout(() => Screens.show('death'), 200);
   }
 
