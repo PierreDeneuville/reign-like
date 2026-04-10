@@ -20,41 +20,80 @@
   --gold-light:  #D4A017;
   --shadow:      rgba(26,16,8,0.6);
   --church-col:  #8B5CF6;
-  --people-col:  #059669;
-  --army-col:    #DC2626;
-  --treasury-col:#D97706;
+  --people-col:  #10B981;
+  --army-col:    #EF4444;
+  --treasury-col:#F59E0B;
 }
 
 /* ── RESET & BASE ──────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   width: 100%; height: 100%; overflow: hidden;
-  background: #0D0905;
+  background: #060402;
   font-family: 'Crimson Text', Georgia, serif;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* ── BACKGROUND TEXTURE ────────────────────────────────────── */
+/* ── DESKTOP ATMOSPHERE ─────────────────────────────────────── */
 body::before {
   content: '';
   position: fixed; inset: 0;
-  background-image:
-    radial-gradient(ellipse at 20% 50%, rgba(90,40,10,0.3) 0%, transparent 60%),
-    radial-gradient(ellipse at 80% 20%, rgba(60,20,5,0.4) 0%, transparent 50%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 50%, rgba(80,30,5,0.35) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 85% 20%, rgba(50,15,3,0.45) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 80% at 50% 50%, rgba(20,8,2,0.6) 0%, transparent 100%);
   pointer-events: none; z-index: 0;
 }
+@media (min-width: 600px) {
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(184,134,11,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(184,134,11,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none; z-index: 0;
+  }
+}
 
-/* ── SCREENS ───────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════
+   LAYOUT MODEL
+   Mobile  : #game-wrapper = fixed, inset 0 → fills viewport
+   Desktop : #game-wrapper = centered phone column 390×min(844,95vh)
+══════════════════════════════════════════════════════════════ */
+#game-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+}
+@media (min-width: 600px) {
+  #game-wrapper {
+    position: fixed;
+    inset: auto;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 390px;
+    height: min(844px, 95vh);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(184,134,11,0.18),
+      0 32px 90px rgba(0,0,0,0.95),
+      0 0 140px rgba(50,15,3,0.45);
+  }
+}
+
+/* All screens stack inside wrapper */
 .screen {
-  position: fixed; inset: 0;
+  position: absolute;
+  inset: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  z-index: 10;
   opacity: 0; pointer-events: none;
   transition: opacity 0.5s ease;
+  overflow: hidden;
 }
 .screen.active { opacity: 1; pointer-events: all; }
 
@@ -69,513 +108,468 @@ body::before {
 }
 .title-main {
   font-family: 'Cinzel', serif;
-  font-size: clamp(4rem, 18vw, 8rem);
-  font-weight: 900;
-  color: var(--parchment);
-  letter-spacing: 0.15em;
-  text-shadow:
-    0 0 80px rgba(184,134,11,0.4),
-    0 4px 0 rgba(0,0,0,0.8),
-    0 8px 20px rgba(0,0,0,0.9);
+  font-size: clamp(3.5rem, 15vw, 6rem);
+  font-weight: 900; color: var(--parchment); letter-spacing: 0.15em;
+  text-shadow: 0 0 80px rgba(184,134,11,0.4), 0 4px 0 rgba(0,0,0,0.8), 0 8px 20px rgba(0,0,0,0.9);
   animation: titleReveal 1.2s cubic-bezier(0.16,1,0.3,1) both;
 }
 .title-sub {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(0.7rem, 2.5vw, 1rem);
-  color: var(--gold);
-  letter-spacing: 0.4em;
-  text-transform: uppercase;
-  margin-top: 0.5rem;
-  opacity: 0;
-  animation: fadeUp 0.8s 0.8s ease both;
+  font-family: 'Cinzel', serif; font-size: clamp(0.6rem, 2vw, 0.8rem);
+  color: var(--gold); letter-spacing: 0.4em; text-transform: uppercase; margin-top: 0.5rem;
+  opacity: 0; animation: fadeUp 0.8s 0.8s ease both;
 }
 .title-divider {
-  width: 200px; height: 1px;
+  width: 160px; height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
-  margin: 2rem auto;
-  opacity: 0; animation: fadeUp 0.8s 1s ease both;
+  margin: 1.5rem auto; opacity: 0; animation: fadeUp 0.8s 1s ease both;
 }
 .title-prompt {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(1rem, 3vw, 1.3rem);
-  color: var(--parchment-d);
-  font-style: italic;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  opacity: 0; animation: fadeUp 0.8s 1.2s ease both;
+  font-family: 'Crimson Text', serif; font-size: clamp(1rem, 2.5vw, 1.2rem);
+  color: var(--parchment-d); font-style: italic; letter-spacing: 0.05em;
+  cursor: pointer; opacity: 0; animation: fadeUp 0.8s 1.2s ease both;
   transition: color 0.3s;
 }
 .title-prompt:hover { color: var(--gold-light); }
 .title-prompt::after {
-  content: '';
-  display: block; width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-  margin: 1rem auto 0;
+  content: ''; display: block; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--gold); margin: 1rem auto 0;
   animation: pulse 1.5s ease-in-out infinite;
 }
 
 /* ── GAME SCREEN ───────────────────────────────────────────── */
 #screen-game {
-  background: linear-gradient(180deg, #110804 0%, #1A0D06 40%, #110804 100%);
-  justify-content: space-between;
+  background: linear-gradient(180deg, #0E0602 0%, #160A04 50%, #0E0602 100%);
+  justify-content: flex-start;
   padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
 }
 
 /* ── RESOURCES BAR ─────────────────────────────────────────── */
 #resources {
-  width: 100%;
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
-  padding: 12px 8px 8px;
-  background: linear-gradient(180deg, rgba(10,5,2,0.95) 0%, transparent 100%);
-  flex-shrink: 0;
-  position: relative; z-index: 20;
+  width: 100%; display: flex; justify-content: space-around;
+  align-items: flex-start; padding: 14px 12px 10px;
+  background: linear-gradient(180deg, rgba(8,4,1,0.98) 0%, rgba(8,4,1,0.4) 100%);
+  flex-shrink: 0; position: relative; z-index: 20;
 }
 .resource {
   display: flex; flex-direction: column;
-  align-items: center; gap: 4px;
-  flex: 1;
+  align-items: center; gap: 6px; flex: 1; position: relative;
 }
 .resource-icon {
-  width: 36px; height: 36px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 1.4rem;
-  position: relative;
-  transition: transform 0.2s;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+  width: 40px; height: 40px; display: flex; align-items: center;
+  justify-content: center; position: relative; transition: transform 0.2s;
 }
-.resource-icon.warning { animation: resourceWarning 0.5s ease infinite; }
+.resource-icon svg {
+  width: 32px; height: 32px; display: block;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,0.9)); transition: filter 0.3s;
+}
+.resource-icon.warning svg { animation: resourceWarning 0.5s ease infinite; }
 .resource-icon .arrow {
-  position: absolute; bottom: -4px; right: -4px;
-  font-size: 0.65rem; font-weight: bold;
-  opacity: 0; transition: opacity 0.2s;
-  text-shadow: 0 1px 2px #000;
+  position: absolute; bottom: -2px; right: -2px;
+  font-size: 0.6rem; font-weight: 700; line-height: 1;
+  opacity: 0; transition: opacity 0.15s;
+  width: 14px; height: 14px; display: flex;
+  align-items: center; justify-content: center; border-radius: 50%;
 }
 .resource-icon .arrow.show { opacity: 1; }
+.resource-icon .arrow.up   { color: #6bffb0; background: rgba(5,70,38,0.9); }
+.resource-icon .arrow.down { color: #ff6b6b; background: rgba(90,10,10,0.9); }
 .resource-bar-wrap {
-  width: 40px; height: 4px;
-  background: rgba(255,255,255,0.08);
-  border-radius: 2px;
-  overflow: hidden;
-  position: relative;
+  width: 44px; height: 5px; background: rgba(255,255,255,0.07);
+  border-radius: 3px; overflow: hidden; position: relative;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
 }
 .resource-bar {
-  height: 100%; border-radius: 2px;
-  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
-  position: relative;
+  height: 100%; border-radius: 3px;
+  transition: width 0.45s cubic-bezier(0.4,0,0.2,1);
+  position: relative; box-shadow: 0 0 6px currentColor;
 }
 .resource-bar::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent 50%, rgba(255,255,255,0.2) 100%);
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 40%, rgba(255,255,255,0.3) 100%);
+  border-radius: 3px;
 }
-.res-church  .resource-bar { background: var(--church-col); }
-.res-people  .resource-bar { background: var(--people-col); }
-.res-army    .resource-bar { background: var(--army-col); }
-.res-treasury .resource-bar { background: var(--treasury-col); }
+.res-church   .resource-bar { background: var(--church-col);   color: var(--church-col); }
+.res-people   .resource-bar { background: var(--people-col);   color: var(--people-col); }
+.res-army     .resource-bar { background: var(--army-col);     color: var(--army-col); }
+.res-treasury .resource-bar { background: var(--treasury-col); color: var(--treasury-col); }
 
 /* ── YEAR DISPLAY ──────────────────────────────────────────── */
 #year-display {
-  font-family: 'Cinzel', serif;
-  font-size: 0.65rem;
-  color: var(--gold);
-  letter-spacing: 0.2em;
-  opacity: 0.7;
-  text-align: center;
-  padding: 2px 0;
-  flex-shrink: 0;
+  font-family: 'Cinzel', serif; font-size: 0.6rem; color: var(--gold);
+  letter-spacing: 0.25em; opacity: 0.65; text-align: center;
+  padding: 5px 0 3px; flex-shrink: 0;
+}
+
+/* ── ITEMS BAR ─────────────────────────────────────────────── */
+#items-bar {
+  display: flex; justify-content: center; gap: 8px;
+  padding: 2px 0; min-height: 20px; flex-shrink: 0;
+}
+.item-slot {
+  width: 20px; height: 20px; display: flex;
+  align-items: center; justify-content: center;
+  opacity: 0.85; cursor: default; transition: transform 0.2s;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.8));
+}
+.item-slot svg { width: 16px; height: 16px; }
+.item-slot:hover { transform: scale(1.3); }
+.item-slot.new-item { animation: itemPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes itemPop {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  to   { transform: none; opacity: 0.85; }
 }
 
 /* ── CARD AREA ─────────────────────────────────────────────── */
 #card-area {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  width: 100%;
-  overflow: hidden;
+  flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; width: 100%;
+  overflow: hidden; /* clips swipe labels to game column */
 }
 
-/* Swipe labels */
+/* Swipe labels — clipped inside card-area */
 .swipe-label {
-  position: absolute;
-  top: 50%;
-  font-family: 'Cinzel', serif;
-  font-size: clamp(0.9rem, 3vw, 1.1rem);
-  font-weight: 600;
-  letter-spacing: 0.15em;
-  opacity: 0;
-  transition: opacity 0.1s;
-  pointer-events: none;
-  z-index: 30;
+  position: absolute; top: 50%;
+  font-family: 'Cinzel', serif; font-size: 0.82rem;
+  font-weight: 600; letter-spacing: 0.1em;
+  opacity: 0; transition: opacity 0.08s;
+  pointer-events: none; z-index: 30;
   text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+  max-width: 100px; white-space: nowrap;
 }
 .swipe-label-left {
-  left: 8px; color: #ff6b6b;
+  left: 10px; color: #ff6b6b;
   border: 1px solid rgba(255,107,107,0.5);
-  background: rgba(90,10,10,0.88);
-  padding: 6px 12px; border-radius: 4px;
+  background: rgba(90,10,10,0.92);
+  padding: 5px 10px; border-radius: 4px;
   transform: translateY(-50%) rotate(-4deg);
-  box-shadow: 0 2px 12px rgba(0,0,0,0.7);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.8);
 }
 .swipe-label-right {
-  right: 8px; color: #6bffb0;
+  right: 10px; color: #6bffb0;
   border: 1px solid rgba(107,255,176,0.5);
-  background: rgba(5,70,38,0.88);
-  padding: 6px 12px; border-radius: 4px;
+  background: rgba(5,70,38,0.92);
+  padding: 5px 10px; border-radius: 4px;
   transform: translateY(-50%) rotate(4deg);
-  box-shadow: 0 2px 12px rgba(0,0,0,0.7);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.8);
 }
 
 /* ── THE CARD ──────────────────────────────────────────────── */
 #card {
-  width: min(320px, 88vw);
-  background: var(--parchment);
-  border-radius: 8px;
+  width: min(300px, 84vw);
+  background: var(--parchment); border-radius: 8px;
   box-shadow:
-    0 2px 0 var(--parchment-dd),
-    0 4px 0 var(--parchment-d),
-    0 8px 40px rgba(0,0,0,0.8),
-    0 0 0 1px rgba(0,0,0,0.3),
-    inset 0 0 60px rgba(180,140,80,0.2);
-  cursor: grab;
-  position: relative;
-  transform-origin: top center;
-  will-change: transform;
-  z-index: 15;
+    0 2px 0 var(--parchment-dd), 0 4px 0 var(--parchment-d),
+    0 10px 50px rgba(0,0,0,0.85), 0 0 0 1px rgba(0,0,0,0.35),
+    inset 0 0 60px rgba(180,140,80,0.15);
+  cursor: grab; position: relative;
+  transform-origin: bottom center;
+  will-change: transform; z-index: 15; flex-shrink: 0;
 }
+@media (min-width: 600px) { #card { width: 300px; } }
 #card:active { cursor: grabbing; }
 #card::before {
-  content: '';
-  position: absolute; inset: 6px;
-  border: 1px solid rgba(180,134,11,0.25);
-  border-radius: 4px;
-  pointer-events: none;
-  z-index: 1;
+  content: ''; position: absolute; inset: 6px;
+  border: 1px solid rgba(180,134,11,0.2); border-radius: 4px;
+  pointer-events: none; z-index: 1;
 }
 #card::after {
-  content: '';
-  position: absolute; inset: 0;
-  border-radius: 8px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  content: ''; position: absolute; inset: 0; border-radius: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
   pointer-events: none; z-index: 2;
 }
 .card-portrait {
-  width: 100%; height: min(200px, 52vw);
+  width: 100%; height: min(180px, 46vw);
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, var(--parchment-d) 0%, var(--parchment) 100%);
-  border-radius: 8px 8px 0 0;
-  position: relative;
-  overflow: hidden;
+  border-radius: 8px 8px 0 0; position: relative; overflow: hidden;
 }
+@media (min-width: 600px) { .card-portrait { height: 180px; } }
 .card-portrait::after {
-  content: '';
-  position: absolute; bottom: 0; left: 0; right: 0;
-  height: 40px;
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 36px;
   background: linear-gradient(0deg, var(--parchment) 0%, transparent 100%);
 }
-.card-portrait svg {
-  width: 100%; height: 100%;
-  display: block;
-}
+.card-portrait svg { width: 100%; height: 100%; display: block; }
 .card-divider {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--parchment-dd), transparent);
-  margin: 0 16px;
+  margin: 0 14px;
 }
 .card-name {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(0.85rem, 2.5vw, 1rem);
-  font-weight: 600;
-  color: var(--ink);
-  text-align: center;
-  padding: 10px 16px 2px;
-  letter-spacing: 0.05em;
+  font-family: 'Cinzel', serif; font-size: clamp(0.8rem, 2.2vw, 0.95rem);
+  font-weight: 600; color: var(--ink); text-align: center;
+  padding: 8px 14px 2px; letter-spacing: 0.05em;
 }
 .card-role {
-  font-family: 'Crimson Text', serif;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-  text-align: center;
-  padding: 0 16px 8px;
-  font-style: italic;
-  letter-spacing: 0.05em;
+  font-family: 'Crimson Text', serif; font-size: 0.75rem; color: var(--ink-soft);
+  text-align: center; padding: 0 14px 6px; font-style: italic;
 }
 .card-text {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(0.95rem, 2.8vw, 1.1rem);
-  color: var(--ink);
-  line-height: 1.55;
-  padding: 8px 20px 20px;
-  text-align: center;
-  min-height: 80px;
-  position: relative; z-index: 3;
+  font-family: 'Crimson Text', serif; font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+  color: var(--ink); line-height: 1.5; padding: 6px 18px 16px;
+  text-align: center; min-height: 72px; position: relative; z-index: 3;
 }
 
 /* ── FEEDBACK TEXT ─────────────────────────────────────────── */
 #feedback {
-  min-height: 38px;
-  display: flex; align-items: center; justify-content: center;
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(1rem, 3.2vw, 1.15rem);
-  font-style: italic;
-  font-weight: 600;
-  color: var(--parchment);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  flex-shrink: 0;
-  text-align: center;
-  padding: 2px 20px;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 20px rgba(184,134,11,0.25);
+  min-height: 34px; display: flex; align-items: center; justify-content: center;
+  font-family: 'Crimson Text', serif; font-size: clamp(0.95rem, 3vw, 1.1rem);
+  font-style: italic; font-weight: 600; color: var(--parchment);
+  opacity: 0; transition: opacity 0.35s ease;
+  flex-shrink: 0; text-align: center; padding: 4px 20px 0;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 20px rgba(184,134,11,0.2);
   letter-spacing: 0.02em;
 }
 #feedback.show { opacity: 0.92; }
 
 /* ── MONARCH INFO ──────────────────────────────────────────── */
 #monarch-info {
-  font-family: 'Cinzel', serif;
-  font-size: 0.6rem;
-  color: rgba(242,224,182,0.35);
-  letter-spacing: 0.15em;
-  text-align: center;
-  padding: 4px 0 12px;
-  flex-shrink: 0;
+  font-family: 'Cinzel', serif; font-size: 0.52rem;
+  color: rgba(242,224,182,0.28); letter-spacing: 0.12em;
+  text-align: center; padding: 3px 0 8px; flex-shrink: 0;
 }
 
 /* ── DEATH SCREEN ──────────────────────────────────────────── */
 #screen-death {
   background: radial-gradient(ellipse at center, #200000 0%, #0D0000 100%);
-  gap: 0;
+  gap: 0; justify-content: flex-start; overflow-y: auto; padding-bottom: 20px;
 }
-#screen-death.active {
-  animation: deathPulse 2s ease-in-out 3;
-}
+#screen-death.active { animation: deathPulse 2s ease-in-out 3; }
 .death-skull {
-  font-size: 4rem;
+  font-size: 3.5rem; margin-top: 1.5rem;
   animation: deathEntrance 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
   filter: drop-shadow(0 0 20px rgba(107,17,17,0.8));
 }
 .death-epitaph {
-  font-family: 'Cinzel', serif;
-  font-size: 0.7rem;
-  color: var(--blood-light);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  margin: 1rem 0 0.3rem;
+  font-family: 'Cinzel', serif; font-size: 0.65rem; color: var(--blood-light);
+  letter-spacing: 0.3em; text-transform: uppercase; margin: 0.8rem 0 0.3rem;
   opacity: 0; animation: fadeUp 0.5s 0.3s ease both;
 }
 .death-name {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(1.8rem, 7vw, 2.8rem);
-  font-weight: 900;
-  color: var(--parchment);
-  text-align: center;
-  padding: 0 20px;
+  font-family: 'Cinzel', serif; font-size: clamp(1.6rem, 6vw, 2.4rem);
+  font-weight: 900; color: var(--parchment); text-align: center; padding: 0 20px;
   text-shadow: 0 0 30px rgba(107,17,17,0.6);
   opacity: 0; animation: fadeUp 0.5s 0.5s ease both;
 }
 .death-years {
-  font-family: 'Crimson Text', serif;
-  font-size: 1rem;
-  color: var(--parchment-d);
-  font-style: italic;
-  margin: 0.5rem 0;
+  font-family: 'Crimson Text', serif; font-size: 0.95rem;
+  color: var(--parchment-d); font-style: italic; margin: 0.4rem 0;
   opacity: 0; animation: fadeUp 0.5s 0.7s ease both;
 }
 .death-cause-label {
-  font-family: 'Cinzel', serif;
-  font-size: 0.6rem;
-  color: var(--blood-light);
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  margin-top: 1.5rem;
+  font-family: 'Cinzel', serif; font-size: 0.58rem; color: var(--blood-light);
+  letter-spacing: 0.25em; text-transform: uppercase; margin-top: 1rem;
   opacity: 0; animation: fadeUp 0.5s 0.9s ease both;
 }
 .death-cause {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(1rem, 3vw, 1.2rem);
-  color: var(--parchment);
-  text-align: center;
-  padding: 0.5rem 30px;
-  font-style: italic;
+  font-family: 'Crimson Text', serif; font-size: clamp(0.95rem, 2.8vw, 1.1rem);
+  color: var(--parchment); text-align: center; padding: 0.4rem 28px;
+  font-style: italic; line-height: 1.5;
   opacity: 0; animation: fadeUp 0.5s 1.1s ease both;
-  line-height: 1.5;
 }
 .death-line {
-  width: 120px; height: 1px;
+  width: 100px; height: 1px;
   background: linear-gradient(90deg, transparent, var(--blood-light), transparent);
-  margin: 1.5rem auto;
-  opacity: 0; animation: fadeUp 0.5s 1.3s ease both;
+  margin: 1rem auto; opacity: 0; animation: fadeUp 0.5s 1.3s ease both;
 }
 .death-continue {
-  font-family: 'Cinzel', serif;
-  font-size: 0.75rem;
-  color: var(--gold);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  cursor: pointer;
-  opacity: 0; animation: fadeUp 0.5s 1.5s ease both;
-  transition: color 0.3s;
-  padding: 12px 24px;
+  font-family: 'Cinzel', serif; font-size: 0.72rem; color: var(--gold);
+  letter-spacing: 0.3em; text-transform: uppercase;
+  cursor: pointer; padding: 10px 20px 16px; margin-top: 4px;
+  opacity: 0; animation: fadeUp 0.5s 2s ease both; transition: color 0.3s;
 }
 .death-continue:hover { color: var(--gold-light); }
-
-/* ── CHALLENGE BANNER ──────────────────────────────────────── */
-#challenge-banner {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  background: linear-gradient(0deg, rgba(10,5,2,0.98) 0%, transparent 100%);
-  padding: 12px 20px 20px;
-  z-index: 30;
-  transform: translateY(100%);
-  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
-  text-align: center;
+.death-reveal {
+  margin: 0 20px; padding: 10px 14px;
+  border: 1px solid rgba(184,134,11,0.22); border-radius: 4px;
+  background: rgba(184,134,11,0.05);
+  opacity: 0; animation: fadeUp 0.5s 1.6s ease both;
 }
-#challenge-banner.show { transform: translateY(0); }
-.challenge-label {
-  font-family: 'Cinzel', serif;
-  font-size: 0.6rem;
-  color: var(--gold);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  margin-bottom: 4px;
+.death-reveal-label {
+  font-family: 'Cinzel', serif; font-size: 0.52rem; color: var(--gold);
+  letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 5px;
 }
-.challenge-text {
-  font-family: 'Crimson Text', serif;
-  font-size: 1rem;
-  color: var(--parchment);
-  font-style: italic;
+.death-reveal-text {
+  font-family: 'Crimson Text', serif; font-size: clamp(0.85rem, 2.6vw, 0.95rem);
+  color: var(--parchment); font-style: italic; line-height: 1.5;
 }
-
-/* ── CHALLENGE COMPLETE TOAST ──────────────────────────────── */
-#challenge-complete {
-  position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
-  background: linear-gradient(135deg, rgba(20,14,4,0.97), rgba(30,20,5,0.97));
-  border: 1px solid rgba(184,134,11,0.5);
-  border-radius: 6px;
-  padding: 10px 20px;
-  z-index: 40;
-  opacity: 0;
-  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
-  pointer-events: none;
-  text-align: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.8), 0 0 0 1px rgba(184,134,11,0.2);
-  white-space: nowrap;
+.death-perk {
+  display: inline-block; margin-top: 7px;
+  font-family: 'Cinzel', serif; font-size: 0.58rem; color: var(--gold-light);
+  letter-spacing: 0.12em; border: 1px solid rgba(212,160,23,0.28);
+  padding: 3px 7px; border-radius: 3px;
 }
-#challenge-complete.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-.challenge-complete-icon { font-size: 1.1rem; margin-right: 6px; }
-.challenge-complete-text {
-  font-family: 'Cinzel', serif;
-  font-size: 0.7rem;
-  color: var(--gold-light);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
-/* ── INTRO SCREEN ──────────────────────────────────────────── */
-#screen-intro {
-  background: linear-gradient(180deg, #0D0501 0%, #1A0A03 50%, #0D0501 100%);
-  gap: 0.8rem;
-}
-.intro-year {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(0.65rem, 2vw, 0.8rem);
-  color: var(--gold);
-  letter-spacing: 0.4em;
-  text-transform: uppercase;
-  opacity: 0;
-  animation: fadeUp 0.6s 0.2s ease both;
-}
-.intro-divider {
-  width: 160px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
-  opacity: 0; animation: fadeUp 0.5s 0.5s ease both;
-}
-.intro-name {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(2rem, 8vw, 3.2rem);
-  font-weight: 900;
-  color: var(--parchment);
-  text-align: center;
-  padding: 0 20px;
-  text-shadow: 0 0 40px rgba(184,134,11,0.3), 0 4px 0 rgba(0,0,0,0.8);
-  opacity: 0; animation: fadeUp 0.6s 0.4s ease both;
-}
-.intro-title {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(1rem, 3.5vw, 1.3rem);
-  color: var(--parchment-d);
-  font-style: italic;
-  letter-spacing: 0.08em;
-  opacity: 0; animation: fadeUp 0.6s 0.6s ease both;
-}
-.intro-challenge-wrap {
-  margin-top: 1rem;
-  padding: 12px 24px;
-  border: 1px solid rgba(184,134,11,0.2);
-  border-radius: 4px;
-  background: rgba(0,0,0,0.3);
-  text-align: center;
-  opacity: 0; animation: fadeUp 0.6s 0.9s ease both;
-}
-.intro-challenge-label {
-  font-family: 'Cinzel', serif;
-  font-size: 0.55rem;
-  color: var(--gold);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  margin-bottom: 5px;
-}
-.intro-challenge-desc {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(0.9rem, 2.8vw, 1rem);
-  color: var(--parchment);
-  font-style: italic;
+.death-last-card {
+  font-family: 'Crimson Text', serif; font-size: 0.78rem;
+  color: rgba(242,224,182,0.4); font-style: italic; margin-top: 6px;
 }
 
 /* ── VICTORY SCREEN ────────────────────────────────────────── */
 #screen-victory {
-  background: radial-gradient(ellipse at center, #0A0800 0%, #050400 100%);
-  gap: 1rem;
+  background: radial-gradient(ellipse at center, #0A0800 0%, #050400 100%); gap: 1rem;
 }
-.victory-crown { font-size: 4rem; animation: victoryFloat 3s ease-in-out infinite; }
+.victory-crown { font-size: 3.5rem; animation: victoryFloat 3s ease-in-out infinite; }
 .victory-title {
-  font-family: 'Cinzel', serif;
-  font-size: clamp(1.5rem, 6vw, 2.5rem);
-  font-weight: 900;
-  color: var(--gold-light);
-  text-shadow: 0 0 40px rgba(212,160,23,0.5);
-  text-align: center;
-  padding: 0 20px;
+  font-family: 'Cinzel', serif; font-size: clamp(1.3rem, 5vw, 2.2rem);
+  font-weight: 900; color: var(--gold-light);
+  text-shadow: 0 0 40px rgba(212,160,23,0.5); text-align: center; padding: 0 20px;
 }
 .victory-text {
-  font-family: 'Crimson Text', serif;
-  font-size: 1.1rem;
-  color: var(--parchment-d);
-  text-align: center;
-  padding: 0 30px;
-  font-style: italic;
-  line-height: 1.6;
+  font-family: 'Crimson Text', serif; font-size: 1.05rem; color: var(--parchment-d);
+  text-align: center; padding: 0 28px; font-style: italic; line-height: 1.6;
 }
 .victory-btn {
-  font-family: 'Cinzel', serif;
-  font-size: 0.75rem;
-  color: var(--gold);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  cursor: pointer;
-  padding: 12px 24px;
-  border: 1px solid rgba(184,134,11,0.4);
-  border-radius: 4px;
-  transition: all 0.3s;
-  margin-top: 1rem;
+  font-family: 'Cinzel', serif; font-size: 0.72rem; color: var(--gold);
+  letter-spacing: 0.3em; text-transform: uppercase; cursor: pointer;
+  padding: 10px 20px; border: 1px solid rgba(184,134,11,0.4);
+  border-radius: 4px; transition: all 0.3s; margin-top: 0.5rem;
 }
 .victory-btn:hover { background: rgba(184,134,11,0.1); color: var(--gold-light); }
+
+/* ── CHALLENGE BANNER ──────────────────────────────────────── */
+#challenge-banner {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(0deg, rgba(8,4,1,0.98) 0%, transparent 100%);
+  padding: 10px 18px 18px; z-index: 30;
+  transform: translateY(100%);
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1); text-align: center;
+}
+#challenge-banner.show { transform: translateY(0); }
+.challenge-label {
+  font-family: 'Cinzel', serif; font-size: 0.55rem; color: var(--gold);
+  letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 4px;
+}
+.challenge-text {
+  font-family: 'Crimson Text', serif; font-size: 0.95rem;
+  color: var(--parchment); font-style: italic;
+}
+
+/* ── CHALLENGE COMPLETE TOAST ──────────────────────────────── */
+#challenge-complete {
+  position: absolute; top: 72px; left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  background: rgba(14,8,2,0.97);
+  border: 1px solid rgba(184,134,11,0.45); border-radius: 5px;
+  padding: 8px 18px; z-index: 40; opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events: none; white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+}
+#challenge-complete.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.challenge-complete-icon { font-size: 0.9rem; margin-right: 5px; }
+.challenge-complete-text {
+  font-family: 'Cinzel', serif; font-size: 0.65rem; color: var(--gold-light);
+  letter-spacing: 0.15em; text-transform: uppercase;
+}
+
+/* ── RELATION TOAST ────────────────────────────────────────── */
+#relation-toast {
+  position: absolute; top: 68px; left: 50%;
+  transform: translateX(-50%) translateY(-12px);
+  background: rgba(12,6,2,0.96);
+  border: 1px solid rgba(184,134,11,0.3); border-radius: 4px;
+  padding: 6px 12px; z-index: 40; opacity: 0;
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1);
+  pointer-events: none; white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+}
+#relation-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#relation-toast-text {
+  font-family: 'Crimson Text', serif; font-size: 0.82rem;
+  color: var(--parchment-d); font-style: italic;
+}
+
+/* ── ANOMALY CARD GLOW ─────────────────────────────────────── */
+.card-anomaly #card {
+  box-shadow:
+    0 2px 0 var(--parchment-dd), 0 4px 0 var(--parchment-d),
+    0 8px 40px rgba(100,0,160,0.3), 0 0 0 1px rgba(120,50,190,0.35),
+    inset 0 0 50px rgba(90,30,140,0.1);
+}
+
+/* ── INTRO SCREEN ──────────────────────────────────────────── */
+#screen-intro {
+  background: linear-gradient(180deg, #0D0501 0%, #1A0A03 50%, #0D0501 100%); gap: 0.7rem;
+}
+.intro-year {
+  font-family: 'Cinzel', serif; font-size: clamp(0.6rem, 1.8vw, 0.75rem);
+  color: var(--gold); letter-spacing: 0.4em; text-transform: uppercase;
+  opacity: 0; animation: fadeUp 0.6s 0.2s ease both;
+}
+.intro-divider {
+  width: 140px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0; animation: fadeUp 0.5s 0.5s ease both;
+}
+.intro-name {
+  font-family: 'Cinzel', serif; font-size: clamp(1.8rem, 7vw, 2.8rem);
+  font-weight: 900; color: var(--parchment); text-align: center; padding: 0 20px;
+  text-shadow: 0 0 40px rgba(184,134,11,0.3), 0 4px 0 rgba(0,0,0,0.8);
+  opacity: 0; animation: fadeUp 0.6s 0.4s ease both;
+}
+.intro-title {
+  font-family: 'Crimson Text', serif; font-size: clamp(0.9rem, 3vw, 1.2rem);
+  color: var(--parchment-d); font-style: italic; letter-spacing: 0.08em;
+  opacity: 0; animation: fadeUp 0.6s 0.6s ease both;
+}
+.intro-challenge-wrap {
+  margin-top: 0.8rem; padding: 10px 20px;
+  border: 1px solid rgba(184,134,11,0.18); border-radius: 4px;
+  background: rgba(0,0,0,0.25); text-align: center;
+  opacity: 0; animation: fadeUp 0.6s 0.9s ease both;
+}
+.intro-challenge-label {
+  font-family: 'Cinzel', serif; font-size: 0.52rem; color: var(--gold);
+  letter-spacing: 0.28em; text-transform: uppercase; margin-bottom: 4px;
+}
+.intro-challenge-desc {
+  font-family: 'Crimson Text', serif; font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  color: var(--parchment); font-style: italic;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DESKTOP CHALLENGE PANEL
+   Positioned to the right of the 390px centered column.
+   390/2 = 195. Gap = 28px. So left edge = 50% + 223px.
+══════════════════════════════════════════════════════════════ */
+#challenge-panel { display: none; }
+@media (min-width: 860px) {
+  #challenge-panel {
+    display: block; position: fixed;
+    left: calc(50% + 223px); top: 50%; transform: translateY(-50%);
+    width: 175px; z-index: 10;
+  }
+}
+.challenge-panel-title {
+  font-family: 'Cinzel', serif; font-size: 0.55rem; color: var(--gold);
+  letter-spacing: 0.25em; text-transform: uppercase;
+  margin-bottom: 10px; opacity: 0.65; padding-bottom: 6px;
+  border-bottom: 1px solid rgba(184,134,11,0.18);
+}
+.challenge-panel-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: default;
+}
+.challenge-panel-item:last-child { border-bottom: none; }
+.challenge-checkbox {
+  width: 13px; height: 13px; border: 1px solid rgba(184,134,11,0.38);
+  border-radius: 2px; flex-shrink: 0; margin-top: 2px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.3s;
+}
+.challenge-checkbox.done { background: var(--gold); border-color: var(--gold); }
+.challenge-checkbox.done::after {
+  content: ''; width: 6px; height: 4px;
+  border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink);
+  transform: rotate(-45deg) translateY(-1px);
+}
+.challenge-panel-text {
+  font-family: 'Crimson Text', serif; font-size: 0.8rem;
+  color: rgba(242,224,182,0.5); font-style: italic; line-height: 1.35; transition: color 0.3s;
+}
+.challenge-panel-item.done .challenge-panel-text {
+  color: var(--gold); text-decoration: line-through; opacity: 0.55;
+}
+.challenge-panel-current .challenge-panel-text { color: var(--parchment-d); opacity: 1; }
 
 /* ── ANIMATIONS ────────────────────────────────────────────── */
 @keyframes titleReveal {
@@ -583,7 +577,7 @@ body::before {
   to   { transform: none; opacity: 1; filter: none; }
 }
 @keyframes fadeUp {
-  from { transform: translateY(16px); opacity: 0; }
+  from { transform: translateY(14px); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
 @keyframes pulse {
@@ -592,13 +586,11 @@ body::before {
 }
 @keyframes flicker {
   0%, 95%, 100% { opacity: 0.6; }
-  96% { opacity: 0.2; }
-  97% { opacity: 0.8; }
-  98% { opacity: 0.3; }
+  96% { opacity: 0.2; } 97% { opacity: 0.8; } 98% { opacity: 0.3; }
 }
 @keyframes deathPulse {
   0%, 100% { background: radial-gradient(ellipse at center, #200000 0%, #0D0000 100%); }
-  50%       { background: radial-gradient(ellipse at center, #3A0000 0%, #150000 100%); }
+  50%       { background: radial-gradient(ellipse at center, #380000 0%, #140000 100%); }
 }
 @keyframes deathEntrance {
   from { transform: scale(0) rotate(-20deg); opacity: 0; }
@@ -606,150 +598,31 @@ body::before {
 }
 @keyframes resourceWarning {
   0%, 100% { transform: scale(1); }
-  50%       { transform: scale(1.4); filter: brightness(1.8) drop-shadow(0 0 8px currentColor); }
+  50%       { transform: scale(1.35); filter: brightness(1.9) drop-shadow(0 0 8px currentColor); }
 }
 @keyframes cardIn {
-  from { transform: translateY(-120vh) rotate(-8deg); opacity: 0; }
+  from { transform: translateY(-120%) rotate(-6deg); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
 @keyframes victoryFloat {
   0%, 100% { transform: translateY(0) rotate(-5deg); }
-  50%       { transform: translateY(-12px) rotate(5deg); }
+  50%       { transform: translateY(-10px) rotate(5deg); }
 }
-@keyframes shimmer {
-  0%   { background-position: -200% center; }
-  100% { background-position: 200% center; }
-}
+.card-entering { animation: cardIn 0.5s cubic-bezier(0.34, 1.25, 0.64, 1) both; }
 
-/* Card entrance */
-.card-entering {
-  animation: cardIn 0.55s cubic-bezier(0.34, 1.3, 0.64, 1) both;
-}
-
-/* ── CHALLENGE RING ────────────────────────────────────────── */
-.challenge-tick {
-  font-size: 0.8rem;
-  color: var(--gold);
-  margin-right: 6px;
-}
-
-/* ── DEATH REVEAL (mort fertile) ───────────────────────────── */
-.death-reveal {
-  margin: 0 24px;
-  padding: 12px 16px;
-  border: 1px solid rgba(184,134,11,0.25);
-  border-radius: 4px;
-  background: rgba(184,134,11,0.06);
-  opacity: 0; animation: fadeUp 0.5s 1.7s ease both;
-}
-.death-reveal-label {
-  font-family: 'Cinzel', serif;
-  font-size: 0.55rem;
-  color: var(--gold);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  margin-bottom: 5px;
-}
-.death-reveal-text {
-  font-family: 'Crimson Text', serif;
-  font-size: clamp(0.9rem, 2.8vw, 1rem);
-  color: var(--parchment);
-  font-style: italic;
-  line-height: 1.5;
-}
-.death-perk {
-  display: inline-block;
-  margin-top: 8px;
-  font-family: 'Cinzel', serif;
-  font-size: 0.6rem;
-  color: var(--gold-light);
-  letter-spacing: 0.15em;
-  border: 1px solid rgba(212,160,23,0.3);
-  padding: 3px 8px;
-  border-radius: 3px;
-}
-.death-last-card {
-  font-family: 'Crimson Text', serif;
-  font-size: 0.8rem;
-  color: rgba(242,224,182,0.45);
-  font-style: italic;
-  margin-top: 8px;
-}
-
-/* ── ITEMS BAR ─────────────────────────────────────────────── */
-#items-bar {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  padding: 4px 0 2px;
-  min-height: 22px;
-  flex-shrink: 0;
-}
-.item-slot {
-  font-size: 1rem;
-  opacity: 0.85;
-  position: relative;
-  cursor: default;
-  transition: transform 0.2s;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
-}
-.item-slot:hover { transform: scale(1.25); }
-.item-slot.new-item {
-  animation: itemPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
-}
-@keyframes itemPop {
-  from { transform: scale(0) rotate(-20deg); opacity: 0; }
-  to   { transform: none; opacity: 0.85; }
-}
-
-/* ── ANOMALY CARD ──────────────────────────────────────────── */
-.card-anomaly #card {
-  box-shadow:
-    0 2px 0 var(--parchment-dd),
-    0 4px 0 var(--parchment-d),
-    0 8px 40px rgba(100,0,160,0.35),
-    0 0 0 1px rgba(130,60,200,0.4),
-    inset 0 0 60px rgba(100,40,160,0.12);
-}
-
-/* ── RELATION TOAST ────────────────────────────────────────── */
-#relation-toast {
-  position: fixed;
-  top: 72px; left: 50%;
-  transform: translateX(-50%) translateY(-12px);
-  background: rgba(15,8,2,0.95);
-  border: 1px solid rgba(184,134,11,0.35);
-  border-radius: 4px;
-  padding: 7px 14px;
-  z-index: 40;
-  opacity: 0;
-  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1);
-  pointer-events: none;
-  text-align: center;
-  white-space: nowrap;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.7);
-}
-#relation-toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-#relation-toast-text {
-  font-family: 'Crimson Text', serif;
-  font-size: 0.85rem;
-  color: var(--parchment-d);
-  font-style: italic;
-}
-
-/* ── ECHO PULSE ────────────────────────────────────────────── */
 @keyframes echoPulse {
-  0%   { box-shadow: 0 0 0 0 rgba(184,134,11,0.6); }
+  0%   { box-shadow: 0 0 0 0 rgba(184,134,11,0.55); }
   70%  { box-shadow: 0 0 0 10px rgba(184,134,11,0); }
   100% { box-shadow: 0 0 0 0 rgba(184,134,11,0); }
 }
 .echo-active { animation: echoPulse 0.7s ease; }
+.challenge-tick { font-size: 0.8rem; color: var(--gold); margin-right: 5px; }
 </style>
 </head>
 <body>
+
+<!-- Desktop atmospheric background (behind wrapper) -->
+<div id="game-wrapper">
 
 <!-- ══════════════════════════════════════════════════════════ -->
 <!--  TITLE SCREEN                                            -->
@@ -770,7 +643,14 @@ body::before {
   <div id="resources">
     <div class="resource res-church" id="res-church">
       <div class="resource-icon" id="icon-church">
-        ✝<span class="arrow" id="arrow-church"></span>
+        <!-- Church SVG icon -->
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2 L16 8 M13 5 L19 5" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round"/>
+          <path d="M10 10 L16 8 L22 10 L22 28 L10 28 Z" fill="#8B5CF6" fill-opacity="0.25" stroke="#8B5CF6" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M13 28 L13 20 Q13 17 16 17 Q19 17 19 20 L19 28" fill="#8B5CF6" fill-opacity="0.4" stroke="#8B5CF6" stroke-width="1.2"/>
+          <path d="M7 14 L10 12 M22 12 L25 14" stroke="#8B5CF6" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+        </svg>
+        <span class="arrow" id="arrow-church"></span>
       </div>
       <div class="resource-bar-wrap">
         <div class="resource-bar" id="bar-church" style="width:50%"></div>
@@ -778,7 +658,15 @@ body::before {
     </div>
     <div class="resource res-people" id="res-people">
       <div class="resource-icon" id="icon-people">
-        👑<span class="arrow" id="arrow-people"></span>
+        <!-- People / Crown SVG icon -->
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 22 L4 12 L10 18 L16 8 L22 18 L28 12 L28 22 Z" fill="#10B981" fill-opacity="0.25" stroke="#10B981" stroke-width="1.5" stroke-linejoin="round"/>
+          <rect x="5" y="22" width="22" height="4" rx="1.5" fill="#10B981" fill-opacity="0.5" stroke="#10B981" stroke-width="1.2"/>
+          <circle cx="4" cy="12" r="2" fill="#10B981"/>
+          <circle cx="16" cy="8" r="2" fill="#10B981"/>
+          <circle cx="28" cy="12" r="2" fill="#10B981"/>
+        </svg>
+        <span class="arrow" id="arrow-people"></span>
       </div>
       <div class="resource-bar-wrap">
         <div class="resource-bar" id="bar-people" style="width:50%"></div>
@@ -786,7 +674,15 @@ body::before {
     </div>
     <div class="resource res-army" id="res-army">
       <div class="resource-icon" id="icon-army">
-        ⚔<span class="arrow" id="arrow-army"></span>
+        <!-- Sword SVG icon -->
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 4 L28 10 L12 26 L8 28 L6 26 L8 22 Z" fill="#EF4444" fill-opacity="0.2" stroke="#EF4444" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M22 4 L28 10" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M8 22 L12 26" stroke="#EF4444" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+          <path d="M19 9 L10 20" stroke="#EF4444" stroke-width="1" opacity="0.4"/>
+          <path d="M6 20 L12 14" stroke="#EF4444" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+        </svg>
+        <span class="arrow" id="arrow-army"></span>
       </div>
       <div class="resource-bar-wrap">
         <div class="resource-bar" id="bar-army" style="width:50%"></div>
@@ -794,7 +690,13 @@ body::before {
     </div>
     <div class="resource res-treasury" id="res-treasury">
       <div class="resource-icon" id="icon-treasury">
-        ◈<span class="arrow" id="arrow-treasury"></span>
+        <!-- Coin / Treasury SVG icon -->
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="16" cy="16" r="11" fill="#F59E0B" fill-opacity="0.2" stroke="#F59E0B" stroke-width="1.5"/>
+          <circle cx="16" cy="16" r="7" fill="#F59E0B" fill-opacity="0.15" stroke="#F59E0B" stroke-width="1" stroke-dasharray="2 2"/>
+          <path d="M16 10 L16 22 M13 13 Q13 11 16 11 Q20 11 20 14 Q20 17 16 17 Q20 17 20 20 Q20 23 16 23 Q13 23 13 21" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span class="arrow" id="arrow-treasury"></span>
       </div>
       <div class="resource-bar-wrap">
         <div class="resource-bar" id="bar-treasury" style="width:50%"></div>
@@ -824,6 +726,23 @@ body::before {
 
   <div id="feedback"></div>
   <div id="monarch-info"></div>
+
+  <!-- Challenge banner (mobile bottom) -->
+  <div id="challenge-banner">
+    <div class="challenge-label">✦ Défi royal ✦</div>
+    <div class="challenge-text" id="challenge-text">—</div>
+  </div>
+
+  <!-- Challenge complete toast -->
+  <div id="challenge-complete">
+    <span class="challenge-complete-icon">♛</span>
+    <span class="challenge-complete-text">Défi accompli !</span>
+  </div>
+
+  <!-- Relation memory toast -->
+  <div id="relation-toast">
+    <div id="relation-toast-text">—</div>
+  </div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -837,7 +756,6 @@ body::before {
   <div class="death-cause-label">Périt de :</div>
   <div class="death-cause" id="death-cause">—</div>
   <div class="death-line"></div>
-  <!-- Mort fertile : révélation + perk -->
   <div class="death-reveal" id="death-reveal">
     <div class="death-reveal-label">✦ Votre successeur hérite ✦</div>
     <div class="death-reveal-text" id="death-reveal-text">—</div>
@@ -861,23 +779,6 @@ body::before {
   <div class="victory-btn" id="btn-victory-restart">Nouvelle partie</div>
 </div>
 
-<!-- Challenge banner -->
-<div id="challenge-banner">
-  <div class="challenge-label">✦ Défi royal ✦</div>
-  <div class="challenge-text" id="challenge-text">—</div>
-</div>
-
-<!-- Challenge complete toast -->
-<div id="challenge-complete">
-  <span class="challenge-complete-icon">♛</span>
-  <span class="challenge-complete-text">Défi accompli !</span>
-</div>
-
-<!-- Relation memory toast -->
-<div id="relation-toast">
-  <div id="relation-toast-text">—</div>
-</div>
-
 <!-- ══════════════════════════════════════════════════════════ -->
 <!--  INTRO SCREEN                                            -->
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -890,6 +791,14 @@ body::before {
     <div class="intro-challenge-label">✦ Votre défi ✦</div>
     <div class="intro-challenge-desc" id="intro-challenge-desc">—</div>
   </div>
+</div>
+
+</div><!-- end #game-wrapper -->
+
+<!-- Desktop challenge panel (outside wrapper, positioned via CSS) -->
+<div id="challenge-panel">
+  <div class="challenge-panel-title">✦ Objectifs ✦</div>
+  <div id="challenge-panel-list"></div>
 </div>
 
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -2679,10 +2588,9 @@ class CardDeck {
 ══════════════════════════════════════════════════════════ */
 const Screens = {
   show(name) {
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const el = document.getElementById('screen-'+name);
     if(el) {
-      // Force reflow for death pulse animation
       if(name==='death') { el.classList.remove('active'); void el.offsetWidth; }
       el.classList.add('active');
     }
@@ -2699,34 +2607,117 @@ class ResourcesRenderer {
 
   render(resources, preview, ratio) {
     for(const k of this.keys) {
-      const bar = document.getElementById('bar-'+k);
-      const icon = document.getElementById('icon-'+k);
+      const bar   = document.getElementById('bar-'+k);
+      const icon  = document.getElementById('icon-'+k);
       const arrow = document.getElementById('arrow-'+k);
-      const val = resources[k];
+      const val   = resources[k];
 
       bar.style.width = val+'%';
 
-      // Warning
+      // Warning pulse when critical
       if(val <= 15 || val >= 85) icon.classList.add('warning');
       else icon.classList.remove('warning');
 
-      // Preview
-      if(preview && preview[k] !== undefined && ratio > 0.15) {
+      // Preview arrows with up/down classes
+      if(preview && preview[k] !== undefined && ratio > 0.12) {
         const delta = preview[k];
         arrow.textContent = delta > 0 ? '↑' : '↓';
-        arrow.style.color = delta > 0 ? '#6bffb0' : '#ff6b6b';
-        arrow.style.opacity = Math.min(ratio, 1);
-        arrow.classList.add('show');
+        arrow.className   = 'arrow show ' + (delta > 0 ? 'up' : 'down');
       } else {
-        arrow.classList.remove('show');
-        arrow.style.opacity = 0;
+        arrow.className = 'arrow';
       }
     }
   }
 
   clearPreview() {
     for(const k of this.keys) {
-      document.getElementById('arrow-'+k).classList.remove('show');
+      document.getElementById('arrow-'+k).className = 'arrow';
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   ITEMS RENDERER  (SVG-based icons)
+══════════════════════════════════════════════════════════ */
+const ITEM_SVGS = {
+  grimoire:    `<svg viewBox="0 0 16 16" fill="none"><rect x="2" y="1" width="10" height="13" rx="1" fill="#8B5CF6" fill-opacity="0.3" stroke="#8B5CF6" stroke-width="1"/><path d="M4 4 L10 4 M4 6.5 L10 6.5 M4 9 L8 9" stroke="#8B5CF6" stroke-width="0.8" stroke-linecap="round"/><path d="M12 3 L14 3 L14 15 L4 15" stroke="#C4A87A" stroke-width="0.8" fill="none"/></svg>`,
+  signet:      `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="7" r="5" fill="#EF4444" fill-opacity="0.25" stroke="#EF4444" stroke-width="1"/><path d="M5 7 Q8 4 11 7 Q8 10 5 7Z" fill="#EF4444" fill-opacity="0.4"/><rect x="6" y="12" width="4" height="3" rx="0.5" fill="#EF4444" fill-opacity="0.6"/></svg>`,
+  chronicle:   `<svg viewBox="0 0 16 16" fill="none"><path d="M2 2 L12 2 L14 4 L14 14 L2 14 Z" fill="#D4A017" fill-opacity="0.2" stroke="#D4A017" stroke-width="1"/><path d="M4 5 L10 5 M4 7.5 L10 7.5 M4 10 L7 10" stroke="#D4A017" stroke-width="0.8" stroke-linecap="round"/></svg>`,
+  coin:        `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" fill="#F59E0B" fill-opacity="0.25" stroke="#F59E0B" stroke-width="1"/><path d="M8 4 L8 12 M6 5.5 Q6 4 8 4 Q11 4 11 6 Q11 8 8 8 Q11 8 11 10.5 Q11 12 8 12 Q6 12 6 10.5" stroke="#F59E0B" stroke-width="0.9" stroke-linecap="round"/></svg>`,
+  mask:        `<svg viewBox="0 0 16 16" fill="none"><path d="M2 5 Q2 13 8 13 Q14 13 14 5 L12 3 L8 2 L4 3 Z" fill="#10B981" fill-opacity="0.2" stroke="#10B981" stroke-width="1"/><ellipse cx="5.5" cy="7" rx="1.5" ry="1" fill="#10B981" fill-opacity="0.5"/><ellipse cx="10.5" cy="7" rx="1.5" ry="1" fill="#10B981" fill-opacity="0.5"/><path d="M6 10 Q8 11.5 10 10" stroke="#10B981" stroke-width="0.9" stroke-linecap="round" fill="none"/></svg>`,
+  relic:       `<svg viewBox="0 0 16 16" fill="none"><path d="M8 1 L9.5 6 L14 6 L10.5 9 L12 14 L8 11 L4 14 L5.5 9 L2 6 L6.5 6 Z" fill="#C4A87A" fill-opacity="0.3" stroke="#C4A87A" stroke-width="0.8"/></svg>`,
+  cursed_ring: `<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#9B1B1B" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="#9B1B1B" fill-opacity="0.4"/><path d="M8 2 L8.8 4 L11 4.5 L9.5 6 L10 8.5 L8 7.5 L6 8.5 L6.5 6 L5 4.5 L7.2 4 Z" fill="#9B1B1B" fill-opacity="0.6" transform="scale(0.5) translate(8,8)"/></svg>`
+};
+
+class ItemsRenderer {
+  constructor() {
+    this.el = document.getElementById('items-bar');
+    this._rendered = new Set();
+  }
+
+  render(items) {
+    const newItems = [...items].filter(id => !this._rendered.has(id));
+    for(const id of newItems) {
+      const item = ITEMS[id];
+      if(!item) continue;
+      const slot = document.createElement('span');
+      slot.className = 'item-slot new-item';
+      slot.title = `${item.name} — ${item.desc}`;
+      slot.innerHTML = ITEM_SVGS[id] || `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#C4A87A" fill-opacity="0.5"/></svg>`;
+      this.el.appendChild(slot);
+      this._rendered.add(id);
+    }
+  }
+
+  reset() {
+    this.el.innerHTML = '';
+    this._rendered.clear();
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CHALLENGE PANEL RENDERER (desktop sidebar)
+══════════════════════════════════════════════════════════ */
+class ChallengePanelRenderer {
+  constructor() {
+    this.list = document.getElementById('challenge-panel-list');
+    this.completedIds = new Set();
+    this._history = []; // last N challenges
+  }
+
+  setCurrentChallenge(challenge) {
+    // Add to history if new
+    if(!this._history.find(c => c.text === challenge.text)) {
+      this._history.unshift({ text: challenge.text, done: false, current: true });
+      if(this._history.length > 5) this._history.pop();
+    } else {
+      this._history.forEach(c => c.current = (c.text === challenge.text));
+    }
+    this._render();
+  }
+
+  markComplete(challengeText) {
+    const item = this._history.find(c => c.text === challengeText);
+    if(item) item.done = true;
+    this._render();
+  }
+
+  _render() {
+    if(!this.list) return;
+    this.list.innerHTML = '';
+    for(const item of this._history) {
+      const row = document.createElement('div');
+      row.className = 'challenge-panel-item' +
+        (item.done ? ' done' : '') +
+        (item.current && !item.done ? ' challenge-panel-current' : '');
+      const box = document.createElement('div');
+      box.className = 'challenge-checkbox' + (item.done ? ' done' : '');
+      const txt = document.createElement('div');
+      txt.className = 'challenge-panel-text';
+      txt.textContent = item.text;
+      row.appendChild(box);
+      row.appendChild(txt);
+      this.list.appendChild(row);
     }
   }
 }
@@ -2775,8 +2766,11 @@ class CardRenderer {
   }
 
   setDrag(dx) {
-    const ratio = dx / (window.innerWidth * 0.30);
-    const tilt  = Math.max(-18, Math.min(18, ratio * 18));
+    const screenW = window.innerWidth;
+    const threshold = screenW * 0.30;
+    const ratio = dx / threshold;
+    // Rotation: progressive tilt, max ±20°, feels natural from bottom-center origin
+    const tilt = Math.max(-20, Math.min(20, ratio * 20));
     this.el.style.transition = 'none';
     this.el.style.transform  = `translateX(${dx}px) rotate(${tilt}deg)`;
   }
@@ -2872,32 +2866,6 @@ function showRelationToast(charName, relData) {
 /* ══════════════════════════════════════════════════════════
    ITEMS RENDERER
 ══════════════════════════════════════════════════════════ */
-class ItemsRenderer {
-  constructor() {
-    this.el = document.getElementById('items-bar');
-    this._rendered = new Set();
-  }
-
-  render(items) {
-    const newItems = [...items].filter(id => !this._rendered.has(id));
-    for(const id of newItems) {
-      const item = ITEMS[id];
-      if(!item) continue;
-      const slot = document.createElement('span');
-      slot.className = 'item-slot new-item';
-      slot.title = `${item.name} — ${item.desc}`;
-      slot.textContent = item.icon;
-      this.el.appendChild(slot);
-      this._rendered.add(id);
-    }
-  }
-
-  reset() {
-    this.el.innerHTML = '';
-    this._rendered.clear();
-  }
-}
-
 /* ══════════════════════════════════════════════════════════
    MORT FERTILE — build death reveal data
 ══════════════════════════════════════════════════════════ */
@@ -2964,15 +2932,16 @@ function buildDeathReveal(state, deathResult) {
 ══════════════════════════════════════════════════════════ */
 class GameController {
   constructor() {
-    this.state      = new GameState();
-    this.deck       = new CardDeck();
-    this.cardRend   = new CardRenderer();
-    this.resRend    = new ResourcesRenderer();
-    this.itemsRend  = new ItemsRenderer();
-    this.challenges = new ChallengeManager();
-    this.locked     = false;
-    this.lastDx     = 0;
-    this.lastDir    = 'right';
+    this.state         = new GameState();
+    this.deck          = new CardDeck();
+    this.cardRend      = new CardRenderer();
+    this.resRend       = new ResourcesRenderer();
+    this.itemsRend     = new ItemsRenderer();
+    this.challenges    = new ChallengeManager();
+    this.challengePanel= new ChallengePanelRenderer();
+    this.locked        = false;
+    this.lastDx        = 0;
+    this.lastDir       = 'right';
 
     this.drag = new DragController(
       (dir) => this._resolveSwipe(dir),
@@ -3012,6 +2981,7 @@ class GameController {
 
     const challenge = this.challenges.assign();
     this.state.currentChallenge = challenge;
+    this.challengePanel.setCurrentChallenge(challenge);
 
     this._showIntro(challenge, () => {
       this._updateMonarchInfo();
@@ -3110,7 +3080,12 @@ class GameController {
       this.state.year++;
       this._updateYear();
 
-      if(this.challenges.check(this.state)) showChallengeComplete();
+      if(this.challenges.check(this.state)) {
+        showChallengeComplete();
+        if(this.state.currentChallenge) {
+          this.challengePanel.markComplete(this.state.currentChallenge.text);
+        }
+      }
 
       this.state.save();
       this._drawNext();
